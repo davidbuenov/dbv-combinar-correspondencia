@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "dbv-combinar-correspondencia-stdio": {
+      "type": "stdio",
+      "command": "${PLUGIN_ROOT}/../src-tauri/target/release/dbv-combinar-correspondencia",
+      "args": ["--mcp"],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "DBV_PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    },
+    "dbv-combinar-correspondencia-http": {
+      "type": "streamable-http",
+      "url": "http://127.0.0.1:3847/mcp"
+    }
+  }
+}

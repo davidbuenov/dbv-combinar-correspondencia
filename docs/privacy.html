@@ -1,0 +1,89 @@
+<!--
+  DBV Combinar Correspondencia — Privacy Policy (English · GitHub Pages)
+  Copyright (c) 2026 David Bueno Vallejo
+  Licensed under the MIT License. See LICENSE for details.
+  Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — DBV Combinar Correspondencia</title>
+  <meta name="description" content="Privacy Policy for DBV Combinar Correspondencia: zero telemetry, no proprietary servers, local processing, and credentials stored exclusively in your OS keyring." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><text y=%2220%22 font-size=%2220%22>✉️</text></svg>" />
+  <link rel="stylesheet" href="styles.css?v=20261206" />
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="en/index.html#top" class="nav-brand">
+        <span class="nav-logo">✉️</span> DBV Combinar Correspondencia
+      </a>
+      <nav class="nav-links">
+        <a href="en/index.html#features">Features</a>
+        <a href="en/index.html#providers">Providers</a>
+        <a href="en/index.html#download">Download</a>
+        <a href="privacidad.html" class="nav-lang" hreflang="es">ES</a>
+      </nav>
+      <a href="en/index.html#download" class="btn btn-primary btn-nav">Download</a>
+    </div>
+  </header>
+
+  <main>
+    <article class="legal">
+      <h1>Privacy Policy</h1>
+      <p class="legal-updated">Last updated: December 6, 2026</p>
+
+      <div class="legal-summary">
+        <p><strong>Summary:</strong> DBV Combinar Correspondencia does not collect, store on developer servers, or share any personal data. It has no user accounts, no analytics, no ads, and zero telemetry. Your Excel/CSV files, templates, and generated documents are processed entirely on your computer, and emails are sent directly from your machine to the mail provider you choose (Microsoft 365, Gmail, local Outlook, or your SMTP server).</p>
+      </div>
+
+      <h2>1. Local processing on your device</h2>
+      <p>Reading spreadsheets (<code>.xlsx</code>, <code>.xls</code>, <code>.ods</code>, <code>.csv</code>), merging Word (<code>.docx</code>) and Typst (<code>.typ</code>) templates, splitting PDFs, applying AES-256 encryption, and preparing files for AutoFirma happen 100% locally. There is no developer backend server.</p>
+
+      <h2>2. Credentials and local storage</h2>
+      <ul>
+        <li><strong>Email accounts and OAuth2 tokens:</strong> non-sensitive profile metadata is stored locally in the app data folder. SMTP passwords, Google App Passwords, and Microsoft OAuth2 tokens are stored <strong>exclusively in your operating system's encrypted credential store</strong> (Windows Credential Manager, macOS Keychain, or Linux Secret Service). Deleting an account also deletes its secrets from the keyring.</li>
+        <li><strong>Project files (<code>.dbvmail.json</code>):</strong> store only campaign settings (paths, subject, body, and attachment rules) in the folder you choose — never passwords or tokens.</li>
+        <li><strong>UI preferences:</strong> theme, language, and recent project settings are stored locally (<code>localStorage</code>).</li>
+      </ul>
+
+      <h2>3. Network connections (only on your explicit action)</h2>
+      <p>The app only connects to the internet when you explicitly trigger one of these actions:</p>
+      <ul>
+        <li><strong>Your mail provider:</strong> when signing in, testing an account, creating drafts, or sending a batch, the app communicates directly from your computer with Microsoft Graph (<code>graph.microsoft.com</code> / <code>login.microsoftonline.com</code>), Gmail SMTP (<code>smtp.gmail.com</code>), or your configured SMTP server. Microsoft Graph delegated permissions (<code>Mail.ReadWrite</code>, <code>Mail.Send</code>, <code>User.Read</code>, <code>offline_access</code>) are used strictly to create drafts or send emails you initiate.</li>
+        <li><strong>Optional AI assistant:</strong> the app works 100% without AI. Local models (Ollama, LM Studio) stay on your machine/network. Cloud API keys or installed CLI agents transmit only the context you choose directly from your computer to that provider under their own terms.</li>
+      </ul>
+
+      <h2>4. App stores</h2>
+      <p>If you install the app from the Microsoft Store or another store, that platform may collect installation or diagnostic telemetry under its own privacy policy, independent of this application.</p>
+
+      <h2>5. Contact</h2>
+      <p>If you have questions about this policy, open an <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/issues" target="_blank" rel="noopener">issue on GitHub</a> or reach out via <a href="https://davidbuenov.com" target="_blank" rel="noopener">davidbuenov.com</a>.</p>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="nav-logo">✉️</span> DBV Combinar Correspondencia
+        <p>Native desktop mail merge. Rust + Tauri v2.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="en/index.html">Back to home</a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia" target="_blank" rel="noopener">Source code</a>
+          <a href="privacidad.html">Versión en español</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>MIT License · © 2026 David Bueno Vallejo</p>
+    </div>
+  </footer>
+
+</body>
+</html>

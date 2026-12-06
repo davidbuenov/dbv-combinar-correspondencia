@@ -1,0 +1,322 @@
+// =============================================================================
+// dbv-combinar-correspondencia — Motor de generación de documentos con Typst
+// Copyright (c) 2026 David Bueno Vallejo
+// Licensed under the MIT License. See LICENSE for details.
+// Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
+// =============================================================================
+//
+// @spec REQ-04
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde::{Deserialize, Serialize};
+
+use super::template::render_template;
+
+/// Plantilla Typst inicial incluida en la aplicación (@spec REQ-04).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypstStarterTemplate {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub source: String,
+}
+
+/// Resultado de comprobar la disponibilidad de `typst` (@spec REQ-04).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypstStatus {
+    pub available: bool,
+    pub binary_path: String,
+    pub version: Option<String>,
+    pub message: String,
+}
+
+/// Resultado de compilar un lote de documentos Typst (@spec REQ-04).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypstBatchItem {
+    pub row_index: usize,
+    pub output_path: String,
+    pub ok: bool,
+    pub error: Option<String>,
+}
+
+/// Devuelve plantillas `.typ` de partida listas para usar con `sys.inputs.data` (@spec REQ-04).
+pub fn starter_templates() -> Vec<TypstStarterTemplate> {
+    vec![
+        TypstStarterTemplate {
+            id: "notas".to_string(),
+            name: "Informe de calificaciones".to_string(),
+            description: "Notificación individual de nota con datos de sys.inputs.data".to_string(),
+            source: r#"#import "@preview/": *
+#let row = json(bytes(sys.inputs.at("data", default: "{}")))
+#let campo(k) = row.at(k, default: "[" + k + "]")
+
+#set page(paper: "a4", margin: 2.2cm)
+#set text(font: "New Computer Modern", size: 11pt, lang: "es")
+
+= Informe de Calificación
+#v(0.6em)
+*Estudiante:* #campo("Nombre") \
+*Correo:* #campo("Email") \
+*Calificación:* *#campo("Nota")*
+
+#line(length: 100%, stroke: 0.5pt + luma(180))
+#v(0.6em)
+Estimado/a #campo("Nombre"),
+
+Le comunicamos el resultado obtenido en la evaluación correspondiente. Si desea revisión, responda a este correo indicando su disponibilidad.
+
+#v(2em)
+Atentamente, \
+*Equipo Docente*
+"#
+            .replace("#import \"@preview/\": *\n", ""),
+        },
+        TypstStarterTemplate {
+            id: "certificado".to_string(),
+            name: "Certificado de asistencia".to_string(),
+            description: "Certificado formal en formato apaisado".to_string(),
+            source: r#"#let row = json(bytes(sys.inputs.at("data", default: "{}")))
+#let campo(k) = row.at(k, default: "[" + k + "]")
+
+#set page(paper: "a4", flipped: true, margin: 2.5cm)
+#set text(size: 13pt, lang: "es")
+
+#align(center)[
+  #text(size: 26pt, weight: "bold")[CERTIFICADO DE ASISTENCIA]
+  #v(1.2em)
+  Se certifica que
+  #v(0.8em)
+  #text(size: 20pt, weight: "bold")[#campo("Nombre")]
+  #v(0.8em)
+  ha completado satisfactoriamente la actividad formativa.
+]
+"#
+            .to_string(),
+        },
+        TypstStarterTemplate {
+            id: "carta".to_string(),
+            name: "Carta formal personalizada".to_string(),
+            description: "Carta estándar A4 con cabecera y despedida".to_string(),
+            source: r#"#let row = json(bytes(sys.inputs.at("data", default: "{}")))
+#let campo(k) = row.at(k, default: "[" + k + "]")
+
+#set page(paper: "a4", margin: 2.5cm)
+#set text(size: 11pt, lang: "es")
+
+Estimado/a *#campo("Nombre")*:
+
+Le remitimos la presente comunicación con la información correspondiente a su expediente.
+
+Un cordial saludo, \
+*Administración*
+"#
+            .to_string(),
+        },
+    ]
+}
+
+/// Resuelve la ruta del ejecutable `typst` siguiendo el orden: ruta configurada → `app_data_dir/bin` → `PATH` (@spec REQ-04).
+pub fn resolve_typst_binary(custom_path: Option<&str>, app_data_dir: Option<&Path>) -> PathBuf {
+    if let Some(custom) = custom_path.map(str::trim).filter(|s| !s.is_empty()) {
+        return PathBuf::from(custom);
+    }
+    if let Some(base) = app_data_dir {
+        let exe_name = if cfg!(windows) { "typst.exe" } else { "typst" };
+        let bundled = base.join("bin").join(exe_name);
+        if bundled.exists() {
+            return bundled;
+        }
+    }
+    PathBuf::from(if cfg!(windows) { "typst.exe" } else { "typst" })
+}
+
+/// Comprueba si el binario `typst` responde y devuelve su versión (@spec REQ-04).
+pub fn check_typst_status(custom_path: Option<&str>, app_data_dir: Option<&Path>) -> TypstStatus {
+    let bin = resolve_typst_binary(custom_path, app_data_dir);
+    let bin_str = bin.to_string_lossy().into_owned();
+    let status = match Command::new(&bin).arg("--version").output() {
+        Ok(out) if out.status.success() => {
+            let ver = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            TypstStatus {
+                available: true,
+                binary_path: bin_str,
+                version: Some(ver.clone()),
+                message: format!("Typst disponible ({ver})"),
+            }
+        }
+        Ok(out) => TypstStatus {
+            available: false,
+            binary_path: bin_str,
+            version: None,
+            message: format!(
+                "Typst devolvió error: {}",
+                String::from_utf8_lossy(&out.stderr).trim()
+            ),
+        },
+        Err(_) => TypstStatus {
+            available: false,
+            binary_path: bin_str,
+            version: None,
+            message: "No se encontró `typst` en PATH ni en la ruta configurada. Instálalo o indica su ruta.".to_string(),
+        },
+    };
+    status
+}
+
+/// Sanitiza un nombre de archivo generado desde campos del Excel (@spec REQ-04).
+pub fn sanitize_filename(raw: &str) -> String {
+    let cleaned: String = raw
+        .trim()
+        .chars()
+        .map(|c| {
+            if matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control() {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let final_name = if cleaned.is_empty() {
+        "documento.pdf".to_string()
+    } else if cleaned.to_ascii_lowercase().ends_with(".pdf") {
+        cleaned
+    } else {
+        format!("{cleaned}.pdf")
+    };
+    final_name
+}
+
+/// Compila una plantilla Typst en un PDF individual inyectando los datos de la fila vía `--input data=<json>` (@spec REQ-04).
+/// Si se indica `template_root` (carpeta de un `.typ` externo), Typst resuelve imágenes/imports relativos desde ahí.
+pub fn compile_row_to_pdf(
+    binary: &Path,
+    template_source: &str,
+    row_values: &HashMap<String, String>,
+    output_pdf: &Path,
+    work_dir: &Path,
+    template_root: Option<&Path>,
+) -> Result<(), String> {
+    if template_source.trim().is_empty() {
+        return Err("la plantilla Typst está vacía".to_string());
+    }
+    if let Some(parent) = output_pdf.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("no se pudo crear la carpeta de salida PDF: {e}"))?;
+    }
+
+    let effective_dir = template_root
+        .filter(|p| p.is_dir())
+        .unwrap_or(work_dir);
+    std::fs::create_dir_all(effective_dir)
+        .map_err(|e| format!("no se pudo crear la carpeta temporal de Typst: {e}"))?;
+
+    let tpl_path = effective_dir.join(".dbv-mailmerge-tmp.typ");
+    std::fs::write(&tpl_path, template_source)
+        .map_err(|e| format!("no se pudo escribir la plantilla temporal: {e}"))?;
+
+    let json_data = serde_json::to_string(row_values)
+        .map_err(|e| format!("no se pudo serializar la fila para Typst: {e}"))?;
+
+    let mut cmd = Command::new(binary);
+    cmd.arg("compile");
+    if let Some(root) = template_root.filter(|p| p.is_dir()) {
+        cmd.arg("--root").arg(root);
+    }
+    let output = cmd
+        .arg("--input")
+        .arg(format!("data={json_data}"))
+        .arg(&tpl_path)
+        .arg(output_pdf)
+        .output()
+        .map_err(|e| format!("no se pudo ejecutar typst: {e}"));
+
+    let _ = std::fs::remove_file(&tpl_path);
+    let output = output?;
+
+    let result = if output.status.success() {
+        Ok(())
+    } else {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        Err(format!("error de compilación Typst: {stderr}"))
+    };
+    result
+}
+
+/// Compila un lote completo de filas a PDFs individuales nombrados por `output_pattern` (@spec REQ-04).
+pub fn compile_batch_to_pdfs(
+    binary: &Path,
+    template_source: &str,
+    rows: &[(usize, HashMap<String, String>)],
+    output_pattern: &str,
+    output_dir: &Path,
+    work_dir: &Path,
+    template_root: Option<&Path>,
+) -> Result<Vec<TypstBatchItem>, String> {
+    if rows.is_empty() {
+        return Err("no hay filas seleccionadas para generar documentos Typst".to_string());
+    }
+    std::fs::create_dir_all(output_dir)
+        .map_err(|e| format!("no se pudo crear la carpeta de salida: {e}"))?;
+
+    let mut results = Vec::with_capacity(rows.len());
+    for (row_index, values) in rows {
+        let rendered_name = render_template(output_pattern, values);
+        let safe_name = sanitize_filename(&rendered_name);
+        let target_pdf = output_dir.join(&safe_name);
+        match compile_row_to_pdf(binary, template_source, values, &target_pdf, work_dir, template_root) {
+            Ok(()) => results.push(TypstBatchItem {
+                row_index: *row_index,
+                output_path: target_pdf.to_string_lossy().into_owned(),
+                ok: true,
+                error: None,
+            }),
+            Err(err) => results.push(TypstBatchItem {
+                row_index: *row_index,
+                output_path: target_pdf.to_string_lossy().into_owned(),
+                ok: false,
+                error: Some(err),
+            }),
+        }
+    }
+    Ok(results)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// @spec REQ-04
+    #[test]
+    fn sanitizes_pdf_filenames_safely() {
+        assert_eq!(sanitize_filename("Pepito / Pérez"), "Pepito _ Pérez.pdf");
+        assert_eq!(sanitize_filename("doc.pdf"), "doc.pdf");
+        assert_eq!(sanitize_filename("   "), "documento.pdf");
+    }
+
+    /// @spec REQ-04
+    #[test]
+    fn compiles_starter_template_when_typst_is_installed() {
+        let status = check_typst_status(None, None);
+        if !status.available {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let out_pdf = dir.path().join("pepito.pdf");
+        let work = dir.path().join("work");
+        let mut row = HashMap::new();
+        row.insert("Nombre".to_string(), "Pepito".to_string());
+        row.insert("Email".to_string(), "pepito@uma.es".to_string());
+        row.insert("Nota".to_string(), "8,7".to_string());
+
+        let tpl = &starter_templates()[0].source;
+        compile_row_to_pdf(Path::new(&status.binary_path), tpl, &row, &out_pdf, &work, None).unwrap();
+        let bytes = std::fs::read(&out_pdf).unwrap();
+        assert!(bytes.starts_with(b"%PDF-"));
+    }
+}

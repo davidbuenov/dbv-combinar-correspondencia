@@ -1,0 +1,11 @@
+Ref;Nombre;Apellidos;Email;Grupo;Nota;Observaciones;ClavePDF
+EXP-001;Lucía;Martín Romero;dbv-demo-lucia@yopmail.com;Grupo A;8,5;Excelente modelado de cardinalidades;LUC2026
+EXP-002;Mateo;Gómez Herrera;dbv-demo-mateo@yopmail.com;Grupo A;4,25;Revisar entidades débiles en tutoría;MAT2026
+EXP-003;Sofía;Navarro Ruiz;dbv-demo-sofia@yopmail.com;Grupo A;9,2;Matrícula de honor en el parcial;SOF2026
+EXP-004;Hugo;Delgado Castro;dbv-demo-hugo@yopmail.com;Grupo B;6,75;Buen trabajo en especialización;HUG2026
+EXP-005;Valeria;Ortega Molina;dbv-demo-valeria@yopmail.com;Grupo B;5,0;Aprobado justo, repasar claves foráneas;VAL2026
+EXP-006;Daniel;Serrano Vidal;dbv-demo-daniel@yopmail.com;Grupo B;3,5;Recomendada asistencia a sesión de repaso;DAN2026
+EXP-007;Paula;Jiménez León;dbv-demo-paula@yopmail.com;Grupo A;7,8;Muy buena presentación del esquema;PAU2026
+EXP-008;Alejandro;Vega Morales;dbv-demo-alejandro@yopmail.com;Grupo B;8,1;Correcto uso de restricciones de participación;ALE2026
+EXP-009;Carmen;Reyes Domínguez;dbv-demo-carmen@yopmail.com;Grupo A;6,4;Adjunto individual pendiente (ejemplo Preflight);CAR2026
+EXP-010;Javier;Torres Blanco;correo-invalido-ejemplo;Grupo B;5,5;Fila con email inválido para probar Preflight;JAV2026

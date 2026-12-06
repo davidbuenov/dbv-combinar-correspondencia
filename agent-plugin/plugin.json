@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dbv-combinar-correspondencia-plugin",
+  "version": "3.0.0",
+  "description": "Herramientas MCP y habilidades para inspeccionar lotes Excel/CSV, redactar plantillas de correo y Typst, validar adjuntos y preparar envíos seguros en DBV Combinar Correspondencia.",
+  "author": {
+    "name": "David Bueno Vallejo",
+    "url": "https://github.com/davidbuenov"
+  },
+  "homepage": "https://github.com/davidbuenov/dbv-combinar-correspondencia",
+  "repository": "https://github.com/davidbuenov/dbv-combinar-correspondencia",
+  "license": "MIT",
+  "keywords": ["mail-merge", "typst", "pdf", "email", "mcp", "tauri"]
+}

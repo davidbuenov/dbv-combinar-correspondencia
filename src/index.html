@@ -1,0 +1,343 @@
+<!doctype html>
+<!--
+  dbv-combinar-correspondencia — Aplicación de escritorio para combinación de correspondencia avanzada
+  Copyright (c) 2026 David Bueno Vallejo
+  Licensed under the MIT License. See LICENSE for details.
+  Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
+-->
+<html lang="es" data-theme="light" data-accent="ocean">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DBV Combinar Correspondencia</title>
+    <!-- Capturador temprano de errores antes de cargar scripts externos (NATIVE_DESKTOP_APPS.md §3) -->
+    <script>
+      (function () {
+        function showBootError(msg) {
+          var banner = document.getElementById("boot-error-banner");
+          if (!banner) return;
+          banner.textContent = "Error: " + msg;
+          banner.classList.remove("hidden");
+        }
+        window.addEventListener("error", function (e) { showBootError(e.message || String(e)); });
+        window.addEventListener("unhandledrejection", function (e) {
+          showBootError((e.reason && e.reason.message) || String(e.reason));
+        });
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <!-- Sin type="module" y cada script en IIFE (NATIVE_DESKTOP_APPS.md §3) -->
+    <script src="vendor/purify.min.js" defer></script>
+    <script src="theme.js" defer></script>
+    <script src="i18n.js" defer></script>
+    <script src="views/themeDialog.js" defer></script>
+    <script src="views/consolePanel.js" defer></script>
+    <script src="views/richEditor.js" defer></script>
+    <script src="views/dataView.js" defer></script>
+    <script src="views/docsView.js" defer></script>
+    <script src="views/mailView.js" defer></script>
+    <script src="views/previewView.js" defer></script>
+    <script src="views/sendView.js" defer></script>
+    <script src="main.js" defer></script>
+  </head>
+
+  <body>
+    <div id="boot-error-banner" class="boot-error-banner hidden" role="alert"></div>
+
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">✉</span>
+        <h1 data-i18n="app.title">DBV Combinar Correspondencia</h1>
+        <span id="mode-badge" class="mode-badge" data-i18n="mode.draft">Modo Solo Borradores</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <!-- Menús desplegables estándar familia DBV (Archivo, Herramientas, Preferencias) -->
+        <div class="header-menu">
+          <button type="button" id="btn-file-menu" class="menu-trigger" aria-haspopup="menu" aria-expanded="false">
+            <span data-i18n="menu.file">Archivo</span>
+            <span class="menu-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="file-menu" class="floating-menu hidden" role="menu">
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="open-data" data-i18n="menu.file.openData">Abrir Excel / CSV… (Ctrl+O)</button>
+            <div class="menu-separator"></div>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="load-project" data-i18n="menu.file.openProject">Abrir proyecto (.dbvmail.json)…</button>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="save-project" data-i18n="menu.file.saveProject">Guardar proyecto… (Ctrl+S)</button>
+          </div>
+        </div>
+
+        <div class="header-menu">
+          <button type="button" id="btn-tools-menu" class="menu-trigger" aria-haspopup="menu" aria-expanded="false">
+            <span data-i18n="menu.tools">Herramientas</span>
+            <span class="menu-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="tools-menu" class="floating-menu hidden" role="menu">
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-1" data-i18n="step.1">1. Datos</button>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-2" data-i18n="step.2">2. Documentos</button>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-3" data-i18n="step.3">3. Correo</button>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-4" data-i18n="step.4">4. Vista previa</button>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-5" data-i18n="step.5">5. Envío</button>
+            <div class="menu-separator"></div>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="toggle-console" data-i18n="menu.tools.console">Mostrar / ocultar consola (Ctrl+J)</button>
+          </div>
+        </div>
+
+        <div class="header-menu">
+          <button type="button" id="btn-prefs-menu" class="menu-trigger" aria-haspopup="menu" aria-expanded="false">
+            <span data-i18n="menu.prefs">Preferencias</span>
+            <span class="menu-caret" aria-hidden="true">▾</span>
+          </button>
+          <div id="prefs-menu" class="floating-menu hidden" role="menu">
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="open-themes" data-i18n="menu.prefs.themes">🎨 Temas y colores…</button>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="connect-ai" data-i18n="menu.prefs.connectAi">✨ Conectar a una IA…</button>
+            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="mail-accounts" data-i18n="menu.prefs.mailAccounts">✉ Cuentas de correo…</button>
+          </div>
+        </div>
+
+        <!-- Selector segmentado de idioma ES | EN (estilo DBV Typst Editor) -->
+        <div class="lang-segmented" role="group" aria-label="Idioma">
+          <button type="button" class="lang-seg-btn" data-lang-btn="es">ES</button>
+          <button type="button" class="lang-seg-btn" data-lang-btn="en">EN</button>
+        </div>
+
+        <!-- 3 botones rápidos de tema (configurables en Temas y colores) -->
+        <div id="quick-theme-slots" class="theme-slots-bar" role="group" aria-label="Temas rápidos"></div>
+
+        <button
+          type="button"
+          id="btn-always-on-top"
+          class="btn-icon"
+          data-i18n-title="toolbar.alwaysOnTop"
+          title="Mantener siempre visible"
+        >
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path d="M12 2a1 1 0 0 1 1 1v3.17l3.29 3.3a1 1 0 0 1 .29.7V13a1 1 0 0 1-1 1h-3v6l-1.5 2-1.5-2v-6H6a1 1 0 0 1-1-1v-2.83a1 1 0 0 1 .29-.7L8.58 6.17V3a1 1 0 0 1 1-1z" />
+          </svg>
+        </button>
+
+        <!-- IA opcional (docs/IA.md): carga perezosa al pulsar ✨ o desde Preferencias → Conectar a una IA -->
+        <button
+          type="button"
+          id="btn-ai"
+          class="btn-icon"
+          data-i18n-title="ai.button"
+          title="Asistente de IA (Ctrl+Mayús+I)"
+        >
+          ✨
+        </button>
+
+        <button type="button" id="btn-about" class="btn-icon" data-i18n-title="toolbar.about" title="Acerca de">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="stepper-bar" aria-label="Pasos de combinación">
+      <div class="stepper-list" role="tablist">
+        <button type="button" class="step-pill active" role="tab" aria-selected="true" data-step="1" data-i18n="step.1">1. Datos</button>
+        <button type="button" class="step-pill" role="tab" aria-selected="false" data-step="2" data-i18n="step.2">2. Documentos</button>
+        <button type="button" class="step-pill" role="tab" aria-selected="false" data-step="3" data-i18n="step.3">3. Correo</button>
+        <button type="button" class="step-pill" role="tab" aria-selected="false" data-step="4" data-i18n="step.4">4. Vista previa</button>
+        <button type="button" class="step-pill" role="tab" aria-selected="false" data-step="5" data-i18n="step.5">5. Envío</button>
+      </div>
+      <div class="stepper-nav">
+        <button type="button" id="btn-step-prev" class="btn-secondary" disabled data-i18n="step.prev">Anterior</button>
+        <button type="button" id="btn-step-next" class="btn-primary" data-i18n="step.next">Siguiente</button>
+      </div>
+    </nav>
+
+    <div class="app-body">
+      <div class="workspace-shell">
+        <main class="workspace-main">
+          <section id="step-panel-1" class="step-panel" data-step-panel="1">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="panel.data.title">1. Fuente de datos (Excel / CSV)</h2>
+                  <p class="card-desc" data-i18n="panel.data.desc">Carga un libro Excel (.xlsx/.xls/.ods) o un archivo CSV para seleccionar destinatarios y columnas combinables.</p>
+                </div>
+                <button type="button" id="btn-open-data" class="btn-primary" data-i18n="panel.data.action">Abrir Excel / CSV…</button>
+              </div>
+              <div id="data-view-root"></div>
+            </div>
+          </section>
+
+          <section id="step-panel-2" class="step-panel hidden" data-step-panel="2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="panel.docs.title">2. Documentos base (Typst), división y cifrado PDF</h2>
+                  <p class="card-desc" data-i18n="panel.docs.desc">Genera documentos personalizados con Typst (.typ), divide PDFs multipágina, aplica cifrado AES-256 o prepara la firma en 2 fases con AutoFirma.</p>
+                </div>
+              </div>
+              <div id="docs-view-root"></div>
+            </div>
+          </section>
+
+          <section id="step-panel-3" class="step-panel hidden" data-step-panel="3">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="panel.mail.title">3. Editor visual de correo y adjuntos</h2>
+                  <p class="card-desc" data-i18n="panel.mail.desc">Redacta el correo con barra visual de formato, inserta campos {{Columna}} con un clic y combina adjuntos genéricos y personalizados por patrón.</p>
+                </div>
+              </div>
+              <div id="editor-overlay"></div>
+              <div id="mail-view-root"></div>
+            </div>
+          </section>
+
+          <section id="step-panel-4" class="step-panel hidden" data-step-panel="4">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="panel.preview.title">4. Vista previa por destinatario y Preflight</h2>
+                  <p class="card-desc" data-i18n="panel.preview.desc">Comprueba correo a correo el resultado real, los adjuntos detectados y las advertencias antes de lanzar el lote.</p>
+                </div>
+              </div>
+              <div id="preview-view-root"></div>
+            </div>
+          </section>
+
+          <section id="step-panel-5" class="step-panel hidden" data-step-panel="5">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" data-i18n="panel.send.title">5. Cuentas, velocidad de envío y ejecución</h2>
+                  <p class="card-desc" data-i18n="panel.send.desc">Envía con Google (Gmail), Microsoft 365 (Graph), SMTP/IMAP o Outlook con control de velocidad anti-bloqueo y modo Solo Borradores.</p>
+                </div>
+              </div>
+              <div id="send-view-root"></div>
+            </div>
+          </section>
+        </main>
+
+        <!-- Consola de actividad en tiempo real (REQ-11) -->
+        <section id="console-drawer" class="console-drawer console-drawer--collapsed" aria-label="Consola de actividad">
+          <div class="console-header">
+            <div class="console-title-group">
+              <button
+                type="button"
+                id="btn-console-toggle"
+                class="console-toggle-btn"
+                aria-expanded="false"
+                data-i18n-title="console.toggle"
+                title="Mostrar u ocultar consola (Ctrl+J)"
+              >
+                <span>▸</span>
+                <span data-i18n="console.title">Consola de actividad</span>
+              </button>
+              <span id="console-count" class="console-count">0</span>
+              <div class="console-progress-wrap">
+                <div class="console-progress-track">
+                  <div id="console-progress-fill" class="console-progress-fill"></div>
+                </div>
+                <span id="console-progress-label" class="console-progress-label" aria-live="polite"></span>
+              </div>
+            </div>
+            <div class="console-controls">
+              <button type="button" class="console-filter-btn active" data-console-filter="all" data-i18n="console.filter.all">Todos</button>
+              <button type="button" class="console-filter-btn" data-console-filter="ok" data-i18n="console.filter.ok">OK</button>
+              <button type="button" class="console-filter-btn" data-console-filter="warn" data-i18n="console.filter.warn">Avisos</button>
+              <button type="button" class="console-filter-btn" data-console-filter="error" data-i18n="console.filter.error">Errores</button>
+              <button type="button" id="btn-console-clear" class="console-filter-btn" data-i18n="console.clear">Limpiar</button>
+            </div>
+          </div>
+          <div id="console-entries" class="console-entries" role="log" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <!-- Separador redimensionable para el panel lateral de IA -->
+      <div id="ai-resizer" class="ai-resizer hidden" role="separator" aria-orientation="vertical" aria-label="Redimensionar panel de IA"></div>
+
+      <!-- Asistente de IA acoplado al lado derecho (carga perezosa desde src/ai/) -->
+      <aside id="ai-panel-container" class="ai-sidebar ai-panel hidden"></aside>
+    </div>
+
+    <!-- Modal confirmación de cierre (sin window.confirm, NATIVE_DESKTOP_APPS.md §6) -->
+    <div id="discard-modal" class="modal-overlay hidden">
+      <div class="modal-card" role="alertdialog" aria-modal="true">
+        <h3 data-i18n="modal.title">¿Cerrar sin guardar?</h3>
+        <p data-i18n="modal.body">Hay cambios sin guardar o un lote en curso. Si cierras ahora, se perderán.</p>
+        <div class="modal-actions">
+          <button type="button" id="discard-cancel" data-i18n="modal.cancel">Cancelar</button>
+          <button type="button" id="discard-confirm" class="danger" data-i18n="modal.confirm">Cerrar de todas formas</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Temas y colores (familia DBV: 10 curados + 3 botones rápidos + personalizado WCAG AA) -->
+    <div id="themes-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="themes-modal-title">
+        <div class="modal-header-row">
+          <h3 id="themes-modal-title" data-i18n="theme.dialogTitle">Temas y colores</h3>
+          <button type="button" id="themes-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>
+        </div>
+        <div id="themes-modal-body" class="themes-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Modal Acerca de (estilo familia DBV) -->
+    <div id="about-modal" class="modal-overlay hidden">
+      <div class="modal-card about-card" role="dialog" aria-modal="true" aria-labelledby="about-title">
+        <div class="about-header">
+          <div class="about-brand">
+            <img src="assets/logo-dbv-dark.png" alt="DBV" class="about-logo" width="44" height="44" />
+            <div>
+              <h3 id="about-title" data-i18n="app.title">DBV Combinar Correspondencia</h3>
+              <p id="about-version" class="about-version">Versión 3.0.0</p>
+            </div>
+          </div>
+          <button type="button" id="about-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>
+        </div>
+
+        <p class="about-tagline" data-i18n="about.tagline">
+          Combinación de correspondencia nativa multiplataforma con Word (.docx), Typst, cifrado PDF AES-256, envío multi-proveedor e IA integrada.
+        </p>
+
+        <div class="about-links">
+          <a href="https://davidbuenov.com" target="_blank" rel="noopener noreferrer" class="about-link">🌐 davidbuenov.com</a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia" target="_blank" rel="noopener noreferrer" class="about-link">🐙 github.com/davidbuenov/dbv-combinar-correspondencia</a>
+        </div>
+
+        <dl class="about-meta">
+          <dt data-i18n="about.platform">Plataforma</dt>
+          <dd id="about-platform">—</dd>
+          <dt data-i18n="about.typst">Compilador Typst</dt>
+          <dd id="about-typst">—</dd>
+        </dl>
+
+        <hr class="about-divider" />
+        <p class="about-footer" data-i18n="about.footer">David Bueno Vallejo · Licencia MIT · Construido con dbv-specs-ops</p>
+      </div>
+    </div>
+
+    <!-- Conectar una IA -->
+    <div id="ai-connect-modal" class="modal-overlay hidden">
+      <div id="ai-connect-backdrop" class="modal-backdrop"></div>
+      <div id="ai-connect-card" class="modal-card ai-connect-card">
+        <button type="button" id="ai-connect-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>
+        <h2 data-i18n="ai.connectTitle">Conectar una IA</h2>
+        <div id="ai-connect-body" class="ai-form"></div>
+      </div>
+    </div>
+
+    <!-- Confirmación de la IA -->
+    <div id="ai-confirm-modal" class="modal-overlay hidden">
+      <div id="ai-confirm-backdrop" class="modal-backdrop"></div>
+      <div
+        id="ai-confirm-card"
+        class="modal-card ai-confirm-card"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="ai-confirm-title"
+      >
+        <h2 id="ai-confirm-title"></h2>
+        <p id="ai-confirm-text"></p>
+        <div id="ai-confirm-actions" class="ai-confirm-card__actions"></div>
+      </div>
+    </div>
+  </body>
+</html>

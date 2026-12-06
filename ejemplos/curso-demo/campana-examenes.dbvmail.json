@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "name": "Campaña Demo — Notas Examen EER",
+  "dataSourcePath": "alumnos-demo.csv",
+  "activeSheet": "CSV",
+  "emailColumn": "Email",
+  "mailTemplate": {
+    "subject": "[BBDD] Nota Examen EER — {{Nombre}} {{Apellidos}} ({{Ref}})",
+    "bodyHtml": "<p>Buenos días <strong>{{Nombre}}</strong>,</p><p>Tu calificación en el examen parcial de <strong>Bases de Datos ({{Grupo}})</strong> ha sido de <strong>{{Nota}} / 10</strong>.</p><p>if ({{Nota}} &gt;= 5) { <strong>¡Enhorabuena {{Nombre}} por haber aprobado!</strong> Sigue con ese ritmo en el resto del cuatrimestre. } else { <strong>Ánimo {{Nombre}}</strong>, todavía tienes margen de sobra para sacar adelante la asignatura. Te recomendamos acudir a la tutoría de repaso. }</p><p><em>Observaciones del profesorado:</em> {{Observaciones}}</p><p>Un cordial saludo,<br>Equipo Docente</p>",
+    "bodyText": "Buenos días {{Nombre}},\n\nTu calificación en el examen parcial de Bases de Datos ({{Grupo}}) ha sido de {{Nota}} / 10.\n\nif ({{Nota}} >= 5) { ¡Enhorabuena {{Nombre}} por haber aprobado! } else { Ánimo {{Nombre}}, todavía puedes sacar bien el curso. }\n\nObservaciones: {{Observaciones}}\n\nUn cordial saludo,\nEquipo Docente",
+    "isHtml": true,
+    "cc": "",
+    "bcc": "",
+    "replyTo": ""
+  },
+  "attachments": {
+    "commonFiles": [
+      "adjuntos/solucion-y-rubrica.pdf"
+    ],
+    "rules": [
+      {
+        "kind": "pattern",
+        "pattern": "{{Ref}}.pdf",
+        "baseDir": "adjuntos"
+      }
+    ]
+  },
+  "typstTemplate": "",
+  "typstOutputPattern": "{{Ref}}.pdf",
+  "throttle": {
+    "delayMinSecs": 3,
+    "delayMaxSecs": 5,
+    "batchPauseEvery": 25,
+    "batchPauseSecs": 45,
+    "maxRetries": 2
+  },
+  "draftsOnly": true
+}

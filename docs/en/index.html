@@ -1,0 +1,278 @@
+<!--
+  DBV Combinar Correspondencia — Landing Page (English · GitHub Pages)
+  Copyright (c) 2026 David Bueno Vallejo
+  Licensed under the MIT License. See LICENSE for details.
+  Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DBV Combinar Correspondencia — Native Desktop Mail Merge &amp; Document Generator</title>
+  <meta name="description" content="Native desktop app (Rust + Tauri v2) for Excel/CSV mail merge with personalized HTML emails, Word (.docx) diplomas, Typst PDFs, AES-256 encryption, AutoFirma batch signing, and Microsoft 365, Gmail, Outlook, and SMTP delivery." />
+
+  <meta property="og:title" content="DBV Combinar Correspondencia — Mail Merge, Word, Typst &amp; AES-256" />
+  <meta property="og:description" content="Merge Excel/CSV into personalized HTML emails, Word (.docx) diplomas, or Typst PDFs with AES-256 encryption, AutoFirma 2-phase signing, and safe throttled delivery. Windows, macOS, and Linux." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><text y=%2220%22 font-size=%2220%22>✉️</text></svg>" />
+  <link rel="stylesheet" href="../styles.css?v=20261206" />
+  <link rel="alternate" hreflang="es" href="https://davidbuenov.github.io/dbv-combinar-correspondencia/" />
+  <link rel="alternate" hreflang="en" href="https://davidbuenov.github.io/dbv-combinar-correspondencia/en/" />
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="#top" class="nav-brand">
+        <span class="nav-logo">✉️</span> DBV Combinar Correspondencia
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#workflow">Workflow</a>
+        <a href="#providers">Providers</a>
+        <a href="#ai">AI &amp; MCP</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia" class="nav-github" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+        <a href="../" class="nav-lang" hreflang="es">ES</a>
+      </nav>
+      <a href="#download" class="btn btn-primary btn-nav">Download</a>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <section class="hero">
+      <div class="hero-inner">
+        <p class="hero-eyebrow"><span class="badge-version">v3.0.0</span> Free · Open Source · Windows, macOS &amp; Linux · ES/EN</p>
+        <h1>Merge Excel &amp; CSV into personalized emails, diplomas, and encrypted PDFs</h1>
+        <p class="hero-sub">
+          A fast native desktop app (Rust + Tauri v2) for sending personalized HTML emails with per-row attachments,
+          generating certificates from Word (<code>.docx</code>) or Typst (<code>.typ</code>) templates,
+          protecting PDFs with AES-256 encryption, and handling AutoFirma batch signing — with zero subscriptions.
+        </p>
+        <div class="hero-ctas">
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest" class="btn btn-primary btn-lg" target="_blank" rel="noopener">
+            ⬇️ Download (Windows, macOS, Linux)
+          </a>
+          <a href="../manual/manual-en.pdf" class="btn btn-ghost btn-lg" target="_blank" rel="noopener">
+            📗 User Manual (PDF)
+          </a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia" class="btn btn-ghost btn-lg" target="_blank" rel="noopener">
+            View on GitHub
+          </a>
+          <a href="../privacy.html" class="btn btn-ghost btn-lg">
+            🔒 Privacy Policy
+          </a>
+        </div>
+        <p class="hero-note">Safe «Drafts Only» mode enabled by default · Credentials stored in your OS keyring · Zero telemetry</p>
+      </div>
+
+      <div class="hero-shot">
+        <div class="window-frame">
+          <div class="window-titlebar">
+            <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+            <span class="window-title">DBV Combinar Correspondencia v3.0 — Visual Editor &amp; Conditionals</span>
+          </div>
+          <img
+            src="../screenshots/04-paso3-correo.png"
+            alt="DBV Combinar Correspondencia — WYSIWYG email editor with merge field pills and conditional if/else blocks"
+            class="hero-screenshot"
+            width="1242"
+            height="852"
+            loading="eager"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stats-inner">
+        <div class="stat"><span class="stat-num">5 steps</span><span class="stat-label">Guided end-to-end flow</span></div>
+        <div class="stat"><span class="stat-num">100%</span><span class="stat-label">Local processing</span></div>
+        <div class="stat"><span class="stat-num">AES-256</span><span class="stat-label">Native PDF encryption</span></div>
+        <div class="stat"><span class="stat-num">0</span><span class="stat-label">Telemetry or servers</span></div>
+        <div class="stat"><span class="stat-num">MIT</span><span class="stat-label">Open-source license</span></div>
+      </div>
+    </section>
+
+    <section class="why">
+      <div class="why-inner">
+        <h2>Professional mail merge without brittle macros or monthly SaaS fees</h2>
+        <p>
+          Sending personalized grades, university certificates, encrypted payslips, or digitally signed diplomas
+          shouldn't require fragile Office macros or uploading sensitive recipient lists to a cloud SaaS.
+          <strong>DBV Combinar Correspondencia</strong> keeps the entire pipeline local inside a native
+          <strong>Rust + Tauri v2</strong> desktop application.
+        </p>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="features-inner">
+        <h2>Everything you need for safe, accurate batch mailings</h2>
+        <p class="section-sub">Built for universities, public administrations, schools, and teams that care about privacy and reliability.</p>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Native Excel &amp; CSV</h3>
+            <p>Reads <code>.xlsx</code>, <code>.xls</code>, <code>.ods</code>, and <code>.csv</code> natively without Excel installed. Filter, search, and pick active rows.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">🎓</div>
+            <h3>Word (.docx) &amp; Typst (.typ)</h3>
+            <p>Merge <code>{{Fields}}</code> in Word templates preserving 100% of fonts, images, and borders, or compile publication-grade PDFs with Typst.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">✍️</div>
+            <h3>Visual editor with <code>{{Field}}</code> pills</h3>
+            <p>Compose rich HTML emails and insert Excel columns in one click. Save and resume full campaigns as portable <code>.dbvmail.json</code> files.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">📎</div>
+            <h3>Common &amp; pattern attachments</h3>
+            <p>Combine shared attachments with per-recipient files by column or pattern (e.g. <code>{{Ref}}-report.pdf</code>) verified before sending.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">🔐</div>
+            <h3>PDF split, AES-256 &amp; AutoFirma</h3>
+            <p>Split multi-page PDFs per row, encrypt each file with per-recipient AES-256 passwords, and coordinate 2-phase AutoFirma signing safely.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">🔎</div>
+            <h3>Sanitized preview &amp; Preflight</h3>
+            <p>Inspect every resolved email before dispatch, flag invalid addresses or missing attachments, and estimate batch duration upfront.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">⏱️</div>
+            <h3>Throttling, pause &amp; retry</h3>
+            <p>Configurable delays and batch pauses to avoid spam filters, live pause/resume/cancel, retry failed only, and CSV/JSON delivery reports.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon">🎨</div>
+            <h3>11 WCAG themes &amp; bilingual UI</h3>
+            <p>Accessible interface with 11 customizable themes, WCAG 2.1 contrast checker, native macOS menus, and instant ES/EN switching.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="steps" id="workflow">
+      <div class="steps-inner">
+        <h2>A clear 5-step workflow</h2>
+        <p class="section-sub">Just sending emails without generating PDFs? Skip Step 2 in one click.</p>
+        <div class="step-grid">
+          <div class="step"><span class="step-num">1</span><h3>Data</h3><p>Load Excel/CSV, pick sheet, email column, and active rows.</p></div>
+          <div class="step"><span class="step-num">2</span><h3>Documents</h3><p>Optional: merge Word or Typst docs, split PDFs, encrypt AES-256, or run AutoFirma.</p></div>
+          <div class="step"><span class="step-num">3</span><h3>Email</h3><p>Write subject &amp; body with <code>{{Field}}</code> pills and configure attachments.</p></div>
+          <div class="step"><span class="step-num">4</span><h3>Preview</h3><p>Run Preflight checks and inspect real rendered emails per recipient.</p></div>
+          <div class="step"><span class="step-num">5</span><h3>Safe Send</h3><p>Create drafts or send with throttling, live console, and CSV/JSON report.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="providers" id="providers">
+      <div class="providers-inner">
+        <h2>Connect your mail account safely via your OS keyring</h2>
+        <p class="section-sub">Passwords and OAuth2 tokens are never written in plain text — everything is stored in Windows Credential Manager, macOS Keychain, or Linux Secret Service.</p>
+        <div class="provider-grid">
+          <div class="provider-chip provider-chip--highlight">
+            <strong>🪟 Microsoft 365 / Outlook (OAuth2 PKCE)</strong>
+            <span>Sign in through Microsoft's official browser page via Microsoft Graph with native <em>Drafts</em> and deferred send.</span>
+          </div>
+          <div class="provider-chip">
+            <strong>📧 Gmail / Google Workspace</strong>
+            <span>Guided 3-step App Password setup over <code>smtp.gmail.com:587</code> (STARTTLS) with zero cloud setup.</span>
+          </div>
+          <div class="provider-chip">
+            <strong>💼 Local Outlook (Windows)</strong>
+            <span>Auto-detects accounts already signed in to classic Outlook on Windows with zero server configuration.</span>
+          </div>
+          <div class="provider-chip">
+            <strong>🔌 Any SMTP Server</strong>
+            <span>Works with institutional or custom SMTP servers over STARTTLS/TLS plus <code>.eml</code> draft export.</span>
+          </div>
+          <div class="provider-chip">
+            <strong>🛡️ «Drafts Only» by default</strong>
+            <span>Live sending requires an explicit toggle and confirmation dialog so nothing ever goes out by accident.</span>
+          </div>
+          <div class="provider-chip">
+            <strong>📄 Portable <code>.dbvmail.json</code></strong>
+            <span>Save and reuse full campaign templates (without secrets) across semesters or teammates.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="ai">
+      <div class="features-inner">
+        <h2>Optional AI assistant &amp; built-in MCP server</h2>
+        <p class="section-sub">Works 100% without AI. When enabled, connect local models (Ollama, LM Studio), your own API key, or subscription CLI agents (Claude Code, Gemini CLI, Codex, Antigravity).</p>
+        <div class="feature-grid">
+          <article class="feature-card"><div class="feature-icon">✨</div><h3>Template drafting &amp; checks</h3><p>Polish email tone, validate <code>{{Fields}}</code> against your Excel columns, or iterate on Typst layouts.</p></article>
+          <article class="feature-card"><div class="feature-icon">🧩</div><h3>Agent Plugin 1.0.0 &amp; MCP</h3><p>Built-in local MCP server (<code>127.0.0.1</code> and <code>--mcp</code> stdio) for preparing campaigns and preflight checks.</p></article>
+          <article class="feature-card"><div class="feature-icon">🚧</div><h3>Hard safety barrier</h3><p>By design, no MCP tool or AI agent can trigger live email delivery — sending always requires human action.</p></article>
+          <article class="feature-card">
+            <div class="feature-icon">📖</div>
+            <h3>Transparent AI guide</h3>
+            <p>Learn exactly what context is shared and how to connect local or cloud models.</p>
+            <p style="margin-top:10px;"><a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/blob/main/docs/IA.en.md" class="btn btn-ghost" target="_blank" rel="noopener">Read AI Guide ↗</a></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta" id="download">
+      <div class="cta-inner">
+        <h2>Download free — MIT open source</h2>
+        <p>Available for Windows, macOS (Universal Intel + Apple Silicon), and Linux (AppImage &amp; .deb).</p>
+        <div class="hero-ctas">
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest" class="btn btn-primary btn-lg" target="_blank" rel="noopener">
+            ⬇️ Download latest release
+          </a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases" class="btn btn-ghost btn-lg" target="_blank" rel="noopener">
+            All releases
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="nav-logo">✉️</span> DBV Combinar Correspondencia
+        <p>Native desktop mail merge, Word, Typst, AES-256 &amp; AutoFirma. Rust + Tauri v2.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia" target="_blank" rel="noopener">Source code</a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/issues" target="_blank" rel="noopener">Report an issue</a>
+          <a href="../manual/manual-en.pdf" target="_blank" rel="noopener">User Manual (EN · PDF)</a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/tree/main/ejemplos/curso-demo" target="_blank" rel="noopener">Demo dataset (YOPmail)</a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/blob/main/dbv-specs-ops/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+        </div>
+        <div class="footer-col">
+          <h4>Author</h4>
+          <a href="https://davidbuenov.com" target="_blank" rel="noopener">davidbuenov.com</a>
+          <a href="https://github.com/davidbuenov" target="_blank" rel="noopener">github.com/davidbuenov</a>
+          <a href="../privacy.html">Privacy</a>
+          <a href="../">Versión en español</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>MIT License · © 2026 David Bueno Vallejo · Built with <a href="https://github.com/davidbuenov/dbv-specs-ops" target="_blank" rel="noopener">dbv-specs-ops</a></p>
+    </div>
+  </footer>
+
+</body>
+</html>

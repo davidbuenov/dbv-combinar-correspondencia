@@ -1,0 +1,146 @@
+name: Release Linux
+
+# Construye los paquetes .deb y .AppImage para Linux y los adjunta como
+# borrador de GitHub Release en cada tag vX.Y.Z. Sin firma ni auto-
+# actualización — ver dbv-specs-ops/docs/NATIVE_APPS_RELEASE_CI.md §8/§6.
+#
+# .deb registra la asociación de tipo de archivo de forma declarativa
+# (bundle.fileAssociations); .AppImage NO se integra ni asocia archivos
+# automáticamente sin una herramienta externa (AppImageLauncher) — es una
+# limitación del propio formato, no de este workflow. Ver
+# dbv-specs-ops/docs/NATIVE_DESKTOP_APPS.md §5.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: >
+          "true" (normal): crea/usa un borrador para esa versión. "false": la Release de esa
+          versión ya está PUBLICADA y solo quieres añadirle artefactos de esta plataforma.
+        required: false
+        default: "true"
+        type: choice
+        options:
+          - "true"
+          - "false"
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Leer versión de tauri.conf.json
+        id: version
+        run: echo "tag=v$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Determinar si la Release debe crearse/tratarse como borrador
+        id: draft
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ github.event.inputs.draft }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar dependencias del sistema (WebKitGTK)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils zsync
+
+      - name: Instalar Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Instalar dependencias de Node
+        run: npm install
+
+      - name: Build y Release (Linux)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DBV_MICROSOFT_OAUTH_CLIENT_ID: ${{ secrets.DBV_MICROSOFT_OAUTH_CLIENT_ID }}
+        with:
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: ${{ steps.version.outputs.tag }}
+          releaseDraft: ${{ steps.draft.outputs.value }}
+          prerelease: false
+          includeUpdaterJson: false
+
+      # linuxdeploy (dentro de `tauri build`) deja `AppRun.wrapped` con permisos
+      # 0770 y todo el squashfs pertenece a root. En un escritorio no se nota
+      # porque el runtime FUSE monta los ficheros con el uid del usuario, pero
+      # quien lo ejecuta como "otros" (p. ej. el test con firejail del catálogo
+      # de AppImageHub) recibe "Permission denied" y la app no arranca. Se
+      # extrae, se normalizan los permisos, se reempaqueta con el mismo nombre y
+      # se sustituye el asset que tauri-action ya había subido. El .deb no se
+      # toca. Ver dbv-specs-ops/docs/NATIVE_APPS_RELEASE_CI.md §6ter.
+      - name: Normalizar permisos del AppImage, añadir el .zsync y resubirlo
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          ARCH: x86_64
+        run: |
+          set -euo pipefail
+          appimage=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
+          work=$(mktemp -d)
+          cp "$appimage" "$work/original.AppImage"
+          chmod +x "$work/original.AppImage"
+          (cd "$work" && ./original.AppImage --appimage-extract >/dev/null)
+          chmod -R u+rwX,go+rX,go-w "$work/squashfs-root"
+
+          wget -q -O "$work/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$work/appimagetool"
+          # GitHub cambia los espacios del nombre por puntos al subir el asset:
+          # se reempaqueta YA con ese nombre, para que --clobber lo sustituya y la
+          # URL del .zsync (appimagetool escribe el nombre del fichero de salida)
+          # apunte a un asset real. Con `-u`, AppImageUpdate descarga solo lo que
+          # cambia entre versiones (NATIVE_APPS_RELEASE_CI.md §6quater).
+          asset=$(basename "$appimage" | tr ' ' '.')
+          update_info="gh-releases-zsync|${GITHUB_REPOSITORY_OWNER}|${GITHUB_REPOSITORY#*/}|latest|${asset%%_*}_*_amd64.AppImage.zsync"
+          out="$work/out"
+          mkdir -p "$out"
+          (cd "$out" && "$work/appimagetool" -n -u "$update_info" "$work/squashfs-root" "$asset")
+
+          # Sin `zsyncmake`, appimagetool se salta el .zsync SIN FALLAR: se exige.
+          if [ ! -f "$out/$asset.zsync" ]; then
+            echo "::error::appimagetool no generó $asset.zsync (¿falta el paquete zsync?)"
+            exit 1
+          fi
+          url=$(grep -a -m1 '^URL: ' "$out/$asset.zsync" | cut -d' ' -f2-)
+          if [ "$url" != "$asset" ]; then
+            echo "::error::La URL del .zsync es '$url' y el asset se llama '$asset'"
+            exit 1
+          fi
+          # Se lee la sección `.upd_info` del ELF: con APPIMAGE_EXTRACT_AND_RUN=1 el
+          # runtime no atiende `--appimage-updateinformation` y arranca la app.
+          objcopy -O binary --only-section=.upd_info "$out/$asset" "$work/upd_info"
+          embedded=$(tr -d '\000' < "$work/upd_info")
+          if [ "$embedded" != "$update_info" ]; then
+            echo "::error::Información de actualización incrustada inesperada: '$embedded'"
+            exit 1
+          fi
+
+          # Permisos: verificación sobre el AppImage ya reempaquetado, no sobre el directorio.
+          check=$(mktemp -d)
+          (cd "$check" && "$out/$asset" --appimage-extract >/dev/null)
+          ls -l "$check/squashfs-root/AppRun" "$check/squashfs-root/AppRun.wrapped" "$check/squashfs-root/usr/bin/"
+          bad=$(find "$check/squashfs-root" -type f \( ! -perm -o+r -o -perm -o+w \))
+          if [ -n "$bad" ] || [ ! -x "$check/squashfs-root/AppRun.wrapped" ] \
+             || find "$check/squashfs-root/AppRun.wrapped" ! -perm -o+x | grep -q .; then
+            echo "::error::El AppImage reempaquetado sigue con permisos incorrectos:"
+            echo "$bad"
+            exit 1
+          fi
+
+          gh release upload "${{ steps.version.outputs.tag }}" "$out/$asset" "$out/$asset.zsync" --clobber

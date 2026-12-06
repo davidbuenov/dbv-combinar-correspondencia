@@ -1,0 +1,60 @@
+[package]
+name = "dbv-combinar-correspondencia"
+version = "3.0.0"
+description = "DBV Combinar Correspondencia — Combinación de correspondencia multiplataforma con Typst, cifrado PDF, correo multi-proveedor e IA nativa"
+authors = ["David Bueno Vallejo"]
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+# The `_lib` suffix may seem redundant but it is necessary
+# to make the lib name unique and wouldn't conflict with the bin name.
+# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+name = "tauri_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Dominio: Excel/CSV, plantillas, PDF nativo, correo y utilidades
+calamine = "0.39"
+csv = "1"
+encoding_rs = "0.8"
+regex = "1"
+lopdf = "0.48"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+sha2 = "0.10"
+rand = "0.8"
+url = "2"
+lettre = { version = "0.11", default-features = false, features = ["tokio1-rustls-tls", "builder", "smtp-transport", "hostname"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Menú nativo localizado en macOS (REQ-13)
+[target.'cfg(target_os = "macos")'.dependencies]
+sys-locale = "0.3"
+
+# IA integrada y OPCIONAL (docs/IA.md): solo escritorio. En móvil no hay `keyring` ni procesos hijos
+# para los agentes ACP, y `src/ai/` no se usa.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Claves de API y credenciales de correo en el almacén del SO.
+keyring = "4"
+# Cliente HTTP bloqueante para los modelos locales y de nube.
+ureq = { version = "3", features = ["json"] }
+# Runtime async, temporizadores, canales y servidor MCP HTTP local.
+tokio = { version = "1", features = ["sync", "time", "rt-multi-thread", "net", "macros", "io-util"] }
+# Listar y buscar ficheros de la carpeta de trabajo y la foto de restauración de los agentes.
+walkdir = "2.5"
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "macros"] }

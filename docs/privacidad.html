@@ -1,0 +1,89 @@
+<!--
+  DBV Combinar Correspondencia — Política de Privacidad (GitHub Pages)
+  Copyright (c) 2026 David Bueno Vallejo
+  Licensed under the MIT License. See LICENSE for details.
+  Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidad — DBV Combinar Correspondencia</title>
+  <meta name="description" content="Política de privacidad de DBV Combinar Correspondencia: cero telemetría, cero servidores propios, procesamiento local y credenciales custodiadas exclusivamente en el llavero del sistema operativo." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22><text y=%2220%22 font-size=%2220%22>✉️</text></svg>" />
+  <link rel="stylesheet" href="styles.css?v=20261206" />
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="index.html#top" class="nav-brand">
+        <span class="nav-logo">✉️</span> DBV Combinar Correspondencia
+      </a>
+      <nav class="nav-links">
+        <a href="index.html#features">Características</a>
+        <a href="index.html#providers">Proveedores</a>
+        <a href="index.html#download">Descargar</a>
+        <a href="privacy.html" class="nav-lang" hreflang="en">EN</a>
+      </nav>
+      <a href="index.html#download" class="btn btn-primary btn-nav">Descargar</a>
+    </div>
+  </header>
+
+  <main>
+    <article class="legal">
+      <h1>Política de Privacidad</h1>
+      <p class="legal-updated">Última actualización: 6 de diciembre de 2026</p>
+
+      <div class="legal-summary">
+        <p><strong>Resumen:</strong> DBV Combinar Correspondencia no recolecta, almacena en servidores propios ni comparte con terceros ningún dato personal. No tiene cuentas de usuario propias, no incluye analítica ni publicidad y no envía telemetría. Tus archivos Excel/CSV, plantillas y documentos se procesan íntegramente en tu equipo, y los correos salen directamente desde tu ordenador hacia el proveedor de correo que tú elijas (Microsoft 365, Gmail, Outlook local o tu servidor SMTP).</p>
+      </div>
+
+      <h2>1. Procesamiento local en tu equipo</h2>
+      <p>La lectura de hojas de cálculo (<code>.xlsx</code>, <code>.xls</code>, <code>.ods</code>, <code>.csv</code>), la generación de documentos Word (<code>.docx</code>) y Typst (<code>.typ</code>), la división de PDFs, el cifrado AES-256 y la preparación de archivos para AutoFirma ocurren 100% en tu ordenador. No existe ningún servidor intermedio nuestro: la aplicación no tiene backend.</p>
+
+      <h2>2. Credenciales y datos guardados localmente</h2>
+      <ul>
+        <li><strong>Cuentas de correo y tokens OAuth2:</strong> los metadatos no sensibles de tus cuentas (nombre de perfil, dirección y servidor) se guardan localmente en la carpeta de datos de la aplicación. Las contraseñas SMTP, contraseñas de aplicación de Google y tokens OAuth2 de Microsoft se guardan <strong>exclusivamente en el almacén cifrado de credenciales de tu sistema operativo</strong> (Administrador de credenciales de Windows, Llavero de macOS o Secret Service en Linux). Al borrar una cuenta, se eliminan también sus credenciales del llavero.</li>
+        <li><strong>Proyectos <code>.dbvmail.json</code>:</strong> solo guardan la configuración de tu campaña (rutas, asunto, cuerpo y reglas de adjuntos) en la carpeta que tú elijas, nunca contraseñas ni tokens.</li>
+        <li><strong>Preferencias visuales:</strong> tema de colores, idioma y último proyecto abierto se guardan localmente en tu equipo (<code>localStorage</code>).</li>
+      </ul>
+
+      <h2>3. Conexiones de red (solo bajo tu acción explícita)</h2>
+      <p>DBV Combinar Correspondencia solo realiza conexiones de red cuando tú lo solicitas expresamente:</p>
+      <ul>
+        <li><strong>Tu proveedor de correo:</strong> al pulsar «Conectar», «Probar cuenta», «Crear borradores» o «Enviar», la aplicación se comunica directamente desde tu equipo con Microsoft Graph (<code>graph.microsoft.com</code> / <code>login.microsoftonline.com</code>), Gmail SMTP (<code>smtp.gmail.com</code>) o el servidor SMTP que hayas configurado. Los permisos delegados de Microsoft Graph (<code>Mail.ReadWrite</code>, <code>Mail.Send</code>, <code>User.Read</code>, <code>offline_access</code>) se utilizan únicamente para crear borradores o enviar los correos que tú inicias.</li>
+        <li><strong>Asistente de IA (opcional):</strong> la aplicación funciona al 100% sin IA. Si decides conectar un modelo local (Ollama, LM Studio), el tráfico permanece en tu equipo/red. Si conectas una API en la nube con tu propia clave o un agente CLI instalado, el contexto que elijas enviar se transmite directamente desde tu ordenador a ese proveedor según sus propias condiciones.</li>
+      </ul>
+
+      <h2>4. Tiendas de aplicaciones</h2>
+      <p>Si instalas la aplicación desde Microsoft Store u otra tienda oficial, dicha plataforma puede recopilar estadísticas de descarga o diagnóstico según su propia política de privacidad, independiente de esta aplicación.</p>
+
+      <h2>5. Contacto</h2>
+      <p>Si tienes cualquier consulta sobre esta política, puedes abrir un <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/issues" target="_blank" rel="noopener">issue en GitHub</a> o contactar a través de <a href="https://davidbuenov.com" target="_blank" rel="noopener">davidbuenov.com</a>.</p>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="nav-logo">✉️</span> DBV Combinar Correspondencia
+        <p>Aplicación de escritorio nativa. Rust + Tauri v2.</p>
+      </div>
+      <div class="footer-links">
+        <div class="footer-col">
+          <h4>Proyecto</h4>
+          <a href="index.html">Volver al inicio</a>
+          <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia" target="_blank" rel="noopener">Código fuente</a>
+          <a href="privacy.html">English version</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>Licencia MIT · © 2026 David Bueno Vallejo</p>
+    </div>
+  </footer>
+
+</body>
+</html>
