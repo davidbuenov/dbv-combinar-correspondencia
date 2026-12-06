@@ -7,9 +7,11 @@
     "tauri": "tauri",
     "test": "cargo test --manifest-path src-tauri/Cargo.toml --lib",
     "test:ai": "vitest run",
-    "test:e2e": "node scripts/e2e/run-all.mjs"
+    "test:e2e": "node scripts/e2e/run-all.mjs",
+    "tauri:windows:build": "tauri-windows-bundle build --runner npm"
   },
   "devDependencies": {
+    "@choochmeque/tauri-windows-bundle": "^0.1.29",
     "@tauri-apps/cli": "^2",
     "dompurify": "^3.5.1",
     "jsdom": "^29.1.1",
