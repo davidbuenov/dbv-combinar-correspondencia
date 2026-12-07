@@ -11,6 +11,7 @@ pub mod commands;
 pub mod domain;
 pub mod mail;
 pub mod mcp;
+pub mod native_menu;
 pub mod state;
 
 #[cfg(target_os = "macos")]
@@ -56,7 +57,8 @@ pub fn run() {
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        .manage(state::AppState::default());
+        .manage(state::AppState::default())
+        .manage(native_menu::NativeMenuState::default());
 
     #[cfg(desktop)]
     {
@@ -109,6 +111,7 @@ pub fn run() {
             commands::batch_control_action,
             commands::export_batch_report,
             commands::mcp_toggle_http_server,
+            native_menu::set_native_menu,
             #[cfg(desktop)]
             ai::commands::ai_connections,
             #[cfg(desktop)]

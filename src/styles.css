@@ -934,6 +934,9 @@ body.resizing-ai {
 
 /* ─── Barra de menús familia DBV, Temas y colores (11 temas) y Acerca de ─ */
 .header-menu { position: relative; }
+/* En macOS los tres menús viven en la barra del sistema (patrón RF-65/RF-125).
+   Los paneles siguen en el DOM, ocultos, porque son la fuente de sus entradas. */
+body.native-menus .header-menu { display: none !important; }
 .menu-trigger {
   display: inline-flex;
   align-items: center;

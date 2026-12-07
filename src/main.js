@@ -448,7 +448,7 @@
 
   async function openAboutModal() {
     closeAllHeaderMenus();
-    const version = getVersion ? await getVersion() : "3.0.0";
+    const version = getVersion ? await getVersion() : "3.0.1";
     aboutVersionEl.textContent = t("about.version", { version });
     const platEl = document.querySelector("#about-platform");
     if (platEl) {
@@ -702,6 +702,16 @@
     }
     if (typeof listen === "function") {
       listen("menu-action", (event) => handleMenuAction(String(event.payload || "")));
+    }
+    if (window.dbvNativeMenu && runningInTauri && window.dbvNativeMenu.isMacOs()) {
+      window.dbvNativeMenu.initNativeMenu({
+        enabled: true,
+        publish: (spec) => invoke("set_native_menu", { spec }),
+        listen: (eventName, handler) =>
+          typeof listen === "function" ? listen(eventName, (event) => handler(event.payload)) : null,
+        t,
+        onError: (msg) => consoleApi.log("warn", `Menú nativo macOS: ${msg}`),
+      });
     }
   });
 

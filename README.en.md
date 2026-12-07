@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Download-v3.0.0-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Download v3.0.0"></a>
+  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Download-v3.0.1-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Download v3.0.1"></a>
   <a href="https://davidbuenov.github.io/dbv-combinar-correspondencia/"><img src="https://img.shields.io/badge/Official_Web-github.io-0f172a?style=for-the-badge&logo=github&logoColor=white" alt="Official Website"></a>
   <a href="./docs/manual/manual-en.pdf"><img src="https://img.shields.io/badge/User_Manual-English-059669?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="User Manual English"></a>
   <a href="./docs/manual/manual-es.pdf"><img src="https://img.shields.io/badge/Manual_PDF-Español-1d4ed8?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Manual PDF Español"></a>
@@ -38,8 +38,19 @@
 | OS | How to install |
 | --- | --- |
 | 🪟 **Windows** | Available on **Microsoft Store** *(1-click install with automatic updates)*. |
-| 🍎 **macOS** | Install via **Homebrew**: `brew tap davidbuenov/dbv-combinar-correspondencia && brew install --cask dbv-combinar-correspondencia`, or download the **universal `.dmg`** (Apple Silicon + Intel) from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest). |
+| 🍎 **macOS** | Install via **Homebrew** or download the **universal `.dmg`** (Apple Silicon + Intel) from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest) *(see Gatekeeper note below)*. |
 | 🐧 **Linux** | Download the **`.AppImage`** (run directly without installing) or the **`.deb`** package for Ubuntu/Debian from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest). |
+
+#### 🍎 macOS installation (Homebrew or `.dmg`)
+
+```bash
+brew tap davidbuenov/dbv-combinar-correspondencia
+brew trust davidbuenov/dbv-combinar-correspondencia
+brew install --cask dbv-combinar-correspondencia
+xattr -cr "/Applications/DBV Combinar Correspondencia.app"   # final step: removes Gatekeeper quarantine
+```
+
+The `.dmg` is not signed or notarized with a paid Apple Developer account, so macOS may block it on first launch ("cannot be opened because the developer cannot be verified"). If you install manually by dragging the app from the `.dmg` into **Applications**, run the same Terminal command (`xattr -cr "/Applications/DBV Combinar Correspondencia.app"`) or right-click the app → **Open** the first time.
 
 ---
 

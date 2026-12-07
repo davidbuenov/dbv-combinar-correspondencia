@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Descargar-v3.0.0-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Descargar v3.0.0"></a>
+  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Descargar-v3.0.1-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Descargar v3.0.1"></a>
   <a href="https://davidbuenov.github.io/dbv-combinar-correspondencia/"><img src="https://img.shields.io/badge/Web_oficial-github.io-0f172a?style=for-the-badge" alt="Web oficial"></a>
   <a href="./docs/manual/manual-es.pdf"><img src="https://img.shields.io/badge/Manual_PDF-Español-1d4ed8?style=for-the-badge" alt="Manual PDF Español"></a>
   <a href="./docs/manual/manual-en.pdf"><img src="https://img.shields.io/badge/User_Manual-English-059669?style=for-the-badge" alt="User Manual English"></a>
@@ -40,8 +40,19 @@ Descarga el instalador para tu sistema desde **[Releases (última versión)](htt
 | Sistema | Cómo instalar |
 | --- | --- |
 | 🪟 **Windows** | Disponible en **Microsoft Store** *(instalación en 1 clic con actualizaciones automáticas)*. |
-| 🍎 **macOS** | Instala con **Homebrew**: `brew tap davidbuenov/dbv-combinar-correspondencia && brew install --cask dbv-combinar-correspondencia`, o descarga el **`.dmg` universal** (Apple Silicon + Intel) desde [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest). |
+| 🍎 **macOS** | Instala con **Homebrew** o descarga el **`.dmg` universal** (Apple Silicon + Intel) desde [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest) *(ver nota de Gatekeeper abajo)*. |
 | 🐧 **Linux** | Descarga el **`.AppImage`** (ejecutable directo sin instalar) o el paquete **`.deb`** para Ubuntu/Debian. |
+
+#### 🍎 Instalación en macOS (Homebrew o `.dmg`)
+
+```bash
+brew tap davidbuenov/dbv-combinar-correspondencia
+brew trust davidbuenov/dbv-combinar-correspondencia
+brew install --cask dbv-combinar-correspondencia
+xattr -cr "/Applications/DBV Combinar Correspondencia.app"   # último paso: quita la cuarentena de Gatekeeper
+```
+
+El `.dmg` no está firmado ni notarizado con una cuenta de pago de Apple Developer, por lo que macOS puede bloquearlo la primera vez («no se puede abrir porque su desarrollador no puede verificarse»). Si instalas manualmente arrastrando la app desde el `.dmg` a **Aplicaciones**, ejecuta el mismo comando en la Terminal (`xattr -cr "/Applications/DBV Combinar Correspondencia.app"`) o haz clic derecho sobre la app → **Abrir** la primera vez.
 
 ---
 

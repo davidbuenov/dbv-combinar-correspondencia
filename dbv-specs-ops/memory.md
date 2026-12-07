@@ -19,6 +19,7 @@
 
 ## ⚠️ Lecciones Aprendidas / Errores Evitados
 - En `v2.0` (VBA), los mayores puntos de dolor fueron la dependencia de PDFCreator, los errores COM opacos de Outlook (`-2147467259`), los bloqueos antispam al enviar rápido a dominios universitarios (`@uma.es`), la mutación destructiva de documentos al leer etiquetas y la falta de un modo Borradores / validación previa. En `v3.0` se diseñan de raíz el throttling configurable, modo Borradores por defecto, consola en vivo y salida no destructiva.
+- **macOS (2026-12-07):** Al compilar desde Windows es fácil dejar los menús `.header-menu` visibles dentro de la ventana en macOS y olvidar `xattr -cr` en las instrucciones de instalación. Se adopta el patrón completo de `dbv-md-reader` (RF-65) / `dbv-typst-editor` (RF-125): `native_menu.rs` + `macos_menu.rs` + `src/nativeMenu.js` + `body.native-menus .header-menu { display: none !important; }`, y se refuerza la documentación en `NATIVE_DESKTOP_APPS.md` §6 (puntos 10 y 11) y §7.
 
 ## 🚫 Rejection Memory (Caminos Descartados)
 - **REJECTED-01** (2026-12-06) · Ámbito: Arquitectura de la aplicación v3.0 — Intento: Construir v3.0 como Microsoft Office Web Add-in (`Office.js`) → Motivo: El sandbox de `Office.js` impide acceder libremente a carpetas locales y adjuntar PDFs existentes (p. ej. generados con Typst/AutoFirma), no permite exportar/cifrar PDFs localmente sin servidor externo, y exige hosting HTTPS permanente + registro en Entra ID con consentimiento IT → En su lugar: App de escritorio nativa en Rust + Tauri v2 derivada de `dbv-tauri-starter`.

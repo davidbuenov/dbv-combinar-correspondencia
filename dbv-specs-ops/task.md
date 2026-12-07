@@ -50,6 +50,12 @@
 - [ ] *(Recordatorio para cualquier otro equipo de desarrollo)* Configurar la variable de entorno de usuario `DBV_MICROSOFT_OAUTH_CLIENT_ID` con el valor guardado en **KeePass** (ver `docs/OAUTH_SETUP.md` §3).
 - [ ] Publicación en Microsoft Store / Publisher Verification (MPN ID en Partner Center) — ver `dbv-specs-ops/docs/MARKETPLACE_PUBLISHING.md`.
 
+## Próxima Versión (Backlog — `v3.1.0`)
+> **Créditos / Colaborador `v3.1.0`:** **Ignacio Ferro Picón** (feedback técnico sobre control de páginas y validación estricta de campos en plantillas Typst).
+
+- [ ] **Comprobación de número de páginas por PDF en Preflight (Paso 4) y generación por lotes (Paso 2):** usar `lopdf` (`doc.get_pages().len()`) para contar las páginas de cada PDF generado/adjuntado (tanto Typst como Word `.docx`→PDF) y avisar de cualquier destinatario cuyo PDF se salga del número esperado o de la moda del lote (p. ej., un nombre o dirección largos que empujan la firma a una segunda página). *(Sugerido por Ignacio Ferro Picón)*.
+- [ ] **Validación estricta de claves faltantes en plantillas Typst (`panic()` en modo lote):** sustituir el fallback `#let campo(k) = row.at(k, default: "[" + k + "]")` en las plantillas starter (`src-tauri/src/domain/typst_engine.rs`), ejemplo `ejemplos/curso-demo/` y manual Typst por detección de `"data" in sys.inputs`: mantener `"[" + k + "]"` al diseñar sin datos, pero llamar a `panic("Missing column: " + k)` cuando se compila con datos reales y falta la columna, evitando que salgan PDFs con `[Nombre]` tras renombrar una columna en Excel. *(Sugerido por Ignacio Ferro Picón)*.
+
 ## Deuda Técnica
 *Mejoras detectadas fuera del foco de la tarea actual, para abordarlas después.*
 
@@ -59,7 +65,9 @@
 
 ## 🔄 Context Snapshot / Snapshot de Contexto
 
-> **Last update / Última actualización:** 2026-12-06
-> **Exact point / Punto exacto:** Verticales V0..V6.1 implementadas y verificadas en pruebas en vivo (Excel/CSV, Word `.docx` + Typst `.typ`, editor WYSIWYG, Gmail por Contraseña de aplicación de 16 letras, Microsoft 365 OAuth2 PKCE vía `DBV_MICROSOFT_OAUTH_CLIENT_ID` fuera del repo, Outlook local Windows, IA integrada y Agent Plugin MCP).
-> **Pending / Pendiente:** Pruebas en vivo de Microsoft 365 OAuth2, `/code-simplify` (revisión 3 pasadas + Impeccable), crear repositorio en GitHub + Secret `DBV_MICROSOFT_OAUTH_CLIENT_ID` (en KeePass) y `/ship`.
-> **Next step / Próximo paso:** Probar login de Microsoft 365 y luego ejecutar `/code-simplify` y `/ship`.
+> **Last update / Última actualización:** 2026-12-07
+> **Exact point / Punto exacto:** Release **`v3.0.1`** publicada (solo actualización macOS/Homebrew; **NO subir a Microsoft Store**). Cambios aplicados, verificados en macOS y Windows (`cargo check` OK, `vitest` `tests/nativeMenu.test.js` 3/3 OK):
+> 1. Menús nativos de macOS en la barra del sistema (`src-tauri/src/native_menu.rs`, `src-tauri/src/macos_menu.rs`, `src/nativeMenu.js`, `body.native-menus .header-menu { display: none !important; }` en `src/styles.css`, `Ajustes… ⌘,`).
+> 2. Instrucciones `xattr -cr "/Applications/DBV Combinar Correspondencia.app"` en `README.md`, `README.en.md`, `docs/index.html` y `docs/en/index.html`.
+> 3. Versión `3.0.1` sincronizada en todos los manifiestos, `CHANGELOG.md`, `CHANGELOG.en.md`, `dbv-specs-ops/CHANGELOG.md` y `walkthrough.md`.
+> **Next step / Próximo paso:** Revisar y planificar la evolución **`v3.1.0`** con las mejoras propuestas por **Ignacio Ferro Picón** (control de número de páginas por PDF en Preflight y validación estricta de claves faltantes en plantillas Typst).

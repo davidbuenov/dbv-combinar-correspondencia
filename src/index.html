@@ -38,6 +38,7 @@
     <script src="views/mailView.js" defer></script>
     <script src="views/previewView.js" defer></script>
     <script src="views/sendView.js" defer></script>
+    <script src="nativeMenu.js" defer></script>
     <script src="main.js" defer></script>
   </head>
 
@@ -59,10 +60,10 @@
             <span class="menu-caret" aria-hidden="true">▾</span>
           </button>
           <div id="file-menu" class="floating-menu hidden" role="menu">
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="open-data" data-i18n="menu.file.openData">Abrir Excel / CSV… (Ctrl+O)</button>
+            <button type="button" id="menu-open-data" class="menu-item" role="menuitem" data-menu-cmd="open-data" data-accel="Mod-o" data-i18n="menu.file.openData">Abrir Excel / CSV… (Ctrl+O)</button>
             <div class="menu-separator"></div>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="load-project" data-i18n="menu.file.openProject">Abrir proyecto (.dbvmail.json)…</button>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="save-project" data-i18n="menu.file.saveProject">Guardar proyecto… (Ctrl+S)</button>
+            <button type="button" id="menu-load-project" class="menu-item" role="menuitem" data-menu-cmd="load-project" data-accel="Mod-Shift-o" data-i18n="menu.file.openProject">Abrir proyecto (.dbvmail.json)…</button>
+            <button type="button" id="menu-save-project" class="menu-item" role="menuitem" data-menu-cmd="save-project" data-accel="Mod-s" data-i18n="menu.file.saveProject">Guardar proyecto… (Ctrl+S)</button>
           </div>
         </div>
 
@@ -72,13 +73,13 @@
             <span class="menu-caret" aria-hidden="true">▾</span>
           </button>
           <div id="tools-menu" class="floating-menu hidden" role="menu">
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-1" data-i18n="step.1">1. Datos</button>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-2" data-i18n="step.2">2. Documentos</button>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-3" data-i18n="step.3">3. Correo</button>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-4" data-i18n="step.4">4. Vista previa</button>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="step-5" data-i18n="step.5">5. Envío</button>
+            <button type="button" id="menu-step-1" class="menu-item" role="menuitem" data-menu-cmd="step-1" data-accel="Mod-1" data-i18n="step.1">1. Datos</button>
+            <button type="button" id="menu-step-2" class="menu-item" role="menuitem" data-menu-cmd="step-2" data-accel="Mod-2" data-i18n="step.2">2. Documentos</button>
+            <button type="button" id="menu-step-3" class="menu-item" role="menuitem" data-menu-cmd="step-3" data-accel="Mod-3" data-i18n="step.3">3. Correo</button>
+            <button type="button" id="menu-step-4" class="menu-item" role="menuitem" data-menu-cmd="step-4" data-accel="Mod-4" data-i18n="step.4">4. Vista previa</button>
+            <button type="button" id="menu-step-5" class="menu-item" role="menuitem" data-menu-cmd="step-5" data-accel="Mod-5" data-i18n="step.5">5. Envío</button>
             <div class="menu-separator"></div>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="toggle-console" data-i18n="menu.tools.console">Mostrar / ocultar consola (Ctrl+J)</button>
+            <button type="button" id="menu-toggle-console" class="menu-item" role="menuitem" data-menu-cmd="toggle-console" data-accel="Mod-j" data-i18n="menu.tools.console">Mostrar / ocultar consola (Ctrl+J)</button>
           </div>
         </div>
 
@@ -88,9 +89,9 @@
             <span class="menu-caret" aria-hidden="true">▾</span>
           </button>
           <div id="prefs-menu" class="floating-menu hidden" role="menu">
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="open-themes" data-i18n="menu.prefs.themes">🎨 Temas y colores…</button>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="connect-ai" data-i18n="menu.prefs.connectAi">✨ Conectar a una IA…</button>
-            <button type="button" class="menu-item" role="menuitem" data-menu-cmd="mail-accounts" data-i18n="menu.prefs.mailAccounts">✉ Cuentas de correo…</button>
+            <button type="button" id="menu-open-themes" class="menu-item" role="menuitem" data-menu-cmd="open-themes" data-i18n="menu.prefs.themes">🎨 Temas y colores…</button>
+            <button type="button" id="menu-connect-ai" class="menu-item" role="menuitem" data-menu-cmd="connect-ai" data-i18n="menu.prefs.connectAi">✨ Conectar a una IA…</button>
+            <button type="button" id="menu-mail-accounts" class="menu-item" role="menuitem" data-menu-cmd="mail-accounts" data-i18n="menu.prefs.mailAccounts">✉ Cuentas de correo…</button>
           </div>
         </div>
 
@@ -287,7 +288,7 @@
             <img src="assets/logo-dbv-dark.png" alt="DBV" class="about-logo" width="44" height="44" />
             <div>
               <h3 id="about-title" data-i18n="app.title">DBV Combinar Correspondencia</h3>
-              <p id="about-version" class="about-version">Versión 3.0.0</p>
+              <p id="about-version" class="about-version">Versión 3.0.1</p>
             </div>
           </div>
           <button type="button" id="about-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>

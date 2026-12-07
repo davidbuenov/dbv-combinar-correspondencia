@@ -10,6 +10,17 @@ Changelog exclusively for the **DBV Combinar Correspondencia** application (kept
 
 ---
 
+## [3.0.1] — 2026-12-07
+
+Maintenance release focused on the native **macOS** experience *(no Microsoft Store Windows update required)*.
+
+### Fixed
+
+- **Native macOS system menu bar:** *File*, *Tools*, and *Preferences* are now mirrored dynamically from the DOM into the macOS system menu bar (`native_menu.rs`, `macos_menu.rs`, `src/nativeMenu.js`, including `Settings… ⌘,`) and hidden inside the app header (`body.native-menus .header-menu`), matching `dbv-md-reader` and `dbv-typst-editor`.
+- **macOS installation instructions:** documented `xattr -cr "/Applications/DBV Combinar Correspondencia.app"` (Homebrew and manual `.dmg`) in `README.md`, `README.en.md`, and the GitHub Pages site to clear the Gatekeeper quarantine notice.
+
+---
+
 ## [3.0.0] — 2026-12-06
 
 First native cross-platform release (**Windows, macOS, and Linux**) built with **Rust + Tauri v2**, a complete evolution of the original Word/VBA tool.

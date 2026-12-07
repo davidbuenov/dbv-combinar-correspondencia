@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.0.1] - 2026-12-07
+
+### Fixed
+- **macOS (menús nativos en barra del sistema):** los menús *Archivo*, *Herramientas* y *Preferencias* se reflejan ahora dinámicamente desde el DOM en la barra superior de macOS (`native_menu.rs`, `macos_menu.rs`, `src/nativeMenu.js`, con `Ajustes… ⌘,`) y se ocultan dentro de la ventana (`body.native-menus .header-menu`), siguiendo el patrón de `dbv-md-reader` y `dbv-typst-editor`.
+- **Documentación de instalación macOS:** añadido el comando `xattr -cr "/Applications/DBV Combinar Correspondencia.app"` (Homebrew y `.dmg` manual) en `README.md`, `README.en.md` y la web (`docs/index.html`, `docs/en/index.html`) para evitar el bloqueo de Gatekeeper.
+
+---
+
 ## [3.0.0] - 2026-12-06
 
 ### Added
