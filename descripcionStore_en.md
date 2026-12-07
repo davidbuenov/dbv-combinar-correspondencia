@@ -18,16 +18,17 @@ Key Features:
 • Live search and master header checkbox that selects or deselects only the currently filtered rows
 • Smart conditional blocks in emails and templates: if ({{Grade}} >= 5) { Congratulations {{Name}} } else { Keep going {{Name}} }, supporting dot and comma decimals plus >=, <=, >, <, ==, !=, and contains
 • Visual WYSIWYG email editor with classic formatting toolbar, clickable {{Field}} pills, and automatic DOMPurify HTML sanitization
-• Optional per-recipient document generator in 3 modes: code-free Visual Mode, Word Templates (.docx) preserving 100% of formatting + optional PDF export, and Advanced Typst (.typ)
-• Multi-page PDF splitting per row and native AES-256 PDF encryption (common password or per-row Excel column, never overwriting originals)
-• 2-phase AutoFirma batch signing workflow with automatic /Sig digital signature protection
-• Common attachments and per-recipient attachments by column or pattern (e.g. {{Ref}}.pdf or {{ID}}-report.zip) verified on disk before sending
-• Email-client-style preview, 5 Preflight KPI cards, «Issues only» filter (invalid emails or missing files), and instant «Refresh» button
-• Connect Microsoft 365 / Outlook.com (OAuth2 PKCE with native Drafts and deferred send), Gmail (guided 3-step App Password), installed classic Outlook on Windows, or any SMTP server
-• Configurable anti-spam throttling (Safe institutional 3–5 s preset with batch pauses), live pause/resume/cancel, retry failed only, and CSV/JSON delivery reports
+• Optional per-recipient document generator in 3 modes: code-free Visual Mode, Word Templates (.docx) preserving 100% of formatting + optional PDF export, and modular Advanced Typst (.typ) with style.typ support, silent strict preamble, and direct «Edit in DBV Typst Editor» button
+• Live SVG preview of every document (with ◀ #1/N ▶ navigation, local zoom, and a detachable native OS window for a second monitor) plus «Test row #1» button
+• Optional PDF Tools organized in 3 guided tabs: Multi-page PDF Split, Native AES-256 Encryption (common or per-row column, never overwriting originals), and 2-phase AutoFirma (/Sig guard)
+• Cross-platform live filename validation (Windows/macOS/Linux) that warns in the console and disables generation buttons until fixed
+• Common and per-recipient attachments by column or pattern (e.g. {{Ref}}.pdf) with a dedicated Active Attachments zone, unadded-pattern guard, and 1-click open from Preview
+• Word-style «ABC» Preview Results toggle right inside the email editor + Step 4 Preflight with automatic PDF page-count anomaly detection (flags PDFs overflowing onto page 2)
+• Dedicated Mail Accounts modal in Preferences (with inline editing), Microsoft 365 / Outlook.com (OAuth2 PKCE), Gmail (guided App Password), classic Windows Outlook, and any SMTP server
+• Configurable anti-spam throttling (Safe institutional 3–5 s preset with batch pauses and live ETA), pause/resume/cancel, retry failed only, and CSV/JSON delivery reports
 • Passwords and OAuth2 tokens stored exclusively in Windows Credential Manager (encrypted OS keyring)
-• Portable .dbvmail.json project files to save and reuse full campaigns (never storing secrets)
-• 11 customizable themes with WCAG 2.1 contrast checker and 100% bilingual UI (English & Spanish)
+• Portable .dbvmail.json project files with a 5-recent-projects list in Step 1 (never storing secrets)
+• Bilingual Built-in Help (? / F1) by step and tool, 11 WCAG 2.1 themes, and 100% bilingual UI (English & Spanish)
 • Optional AI assistant (local Ollama/LM Studio, cloud API keys, or CLI agents) and local MCP server with a hard safety barrier blocking autonomous live sending
 • Open-source under the MIT license
 ```
@@ -37,12 +38,13 @@ Key Features:
 ## What's new in this version
 
 ```text
-v3.0.0 — Initial native cross-platform release:
-• Guided 5-step workflow (Data, Documents, Email, Preview, Send) built with Rust + Tauri v2.
-• Conditional if / else blocks in emails and templates with one-click «⚡ If…» toolbar button.
-• Word (.docx) template merging preserving 100% of layout, Typst (.typ), PDF split, native AES-256 encryption, and 2-phase AutoFirma support.
-• Direct integration with Microsoft 365 (OAuth2 PKCE), Gmail (App Password), local Windows Outlook, and SMTP.
-• 100% bilingual UI (English / Spanish), 11 WCAG themes, optional AI assistant, and ready-to-test demo dataset.
+v3.1.0 — Detachable live preview, PDF page-count check, modular Typst & built-in help:
+• Automatic PDF page-count check in Preflight (flags any PDF that overflows onto a second page due to a long name or address).
+• Live SVG preview in Step 2 (Visual & Typst modes) with document navigation (◀ #1/N ▶), local zoom, and a detachable native OS window for a second monitor.
+• Modular Typst templates (style.typ) with silent strict mode (prevents letters sent with [Name]), «Edit in DBV Typst Editor» integration, and a new sample Word diploma template.
+• Optional PDF Tools redesigned in 3 clear tabs (Split, AES-256 Encrypt, AutoFirma), cross-platform filename validation, and «Test row #1».
+• Word-style «ABC» Preview Results inside the email editor, clearly separated Active Attachments with unadded-pattern warning, and 1-click attachment open in Step 4.
+• 5 recent projects list, editable Mail Accounts modal in Preferences, refreshed Tools menu, and bilingual Built-in Help (? / F1).
 ```
 
 ---

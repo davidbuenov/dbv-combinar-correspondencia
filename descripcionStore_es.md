@@ -18,16 +18,17 @@ Características principales:
 • Buscador en vivo y checkbox maestro en la tabla que selecciona o deselecciona únicamente las filas visibles tras filtrar
 • Bloques condicionales inteligentes en correos y plantillas: if ({{Nota}} >= 5) { Enhorabuena {{Nombre}} } else { Ánimo {{Nombre}} }, con soporte para decimales con coma o punto y comparadores >=, <=, >, <, ==, != y contiene
 • Editor visual WYSIWYG con barra clásica de formato, píldoras clicables {{Campo}} y sanitización automática con DOMPurify
-• Generador opcional de documentos por destinatario en 3 modos: Modo Visual sin código, Plantillas Word (.docx) conservando el 100 % del formato + exportación PDF opcional, y Modo Avanzado Typst (.typ)
-• División de PDFs multipágina por destinatario y cifrado nativo PDF AES-256 (contraseña común o columna distinta por fila, sin sobrescribir originales)
-• Flujo en 2 fases para firma por lotes con AutoFirma, con protección automática frente a firmas digitales /Sig
-• Adjuntos comunes y adjuntos personalizados por columna o patrón (como {{Ref}}.pdf o {{DNI}}-viaje.zip) verificados en disco antes de enviar
-• Vista previa tipo cliente de correo real, 5 indicadores de Preflight, filtro «Solo con incidencias» (correos inválidos o adjuntos faltantes) y botón «Actualizar»
-• Conexión segura con Microsoft 365 / Outlook.com (OAuth2 PKCE con borradores nativos y envío diferido), Gmail (asistente guiado de Contraseña de aplicación), Outlook clásico instalado en Windows y cualquier servidor SMTP
-• Control de velocidad anti-spam configurable (perfil Seguro institucional 3–5 s con pausas por bloque), pausa/reanudación/cancelación en vivo, reintento solo de fallidos e informe final en CSV y JSON
+• Generador opcional de documentos por destinatario en 3 modos: Modo Visual sin código, Plantillas Word (.docx) conservando el 100 % del formato + exportación PDF opcional, y Modo Avanzado Typst (.typ) modular (con style.typ, preámbulo estricto automático y botón directo «Editar en DBV Typst Editor»)
+• Vista previa SVG en tiempo real de cada documento (con flechas ◀ #1/N ▶, zoom local y ventana nativa desacoplable para otro monitor) y botón «Probar fila #1»
+• Herramientas PDF organizadas en 3 pestañas guiadas: División de PDFs multipágina, Cifrado nativo AES-256 (clave común o por columna, sin sobrescribir originales) y Flujo en 2 fases con AutoFirma (/Sig)
+• Validación multiplataforma de nombres de fichero en vivo (Windows/macOS/Linux) que avisa en consola y protege los botones de generación
+• Adjuntos comunes y adjuntos personalizados por columna o patrón (como {{Ref}}.pdf o {{DNI}}-viaje.zip) con zona separada de adjuntos activos, aviso anti-olvido y apertura en 1 clic desde la vista previa
+• Vista previa «ABC» de resultados directamente en el editor de correo (como en Word) + Paso 4 de Preflight con control automático de número de páginas por PDF (avisa si un nombre largo desborda a 2 páginas)
+• Gestión de cuentas de correo desde Preferencias (con edición inline), conexión segura con Microsoft 365 / Outlook.com (OAuth2 PKCE), Gmail (Contraseña de aplicación), Outlook clásico en Windows y cualquier servidor SMTP
+• Control de velocidad anti-spam configurable (perfil Seguro institucional 3–5 s con pausas por bloque y tiempo estimado), pausa/reanudación/cancelación en vivo, reintento solo de fallidos e informe final en CSV y JSON
 • Credenciales y tokens custodiados exclusivamente en el Administrador de credenciales cifrado de Windows
-• Proyectos portables .dbvmail.json para guardar y reutilizar campañas completas (sin contraseñas)
-• 11 temas visuales con comprobador de contraste WCAG 2.1 e interfaz 100 % bilingüe (Español e Inglés)
+• Proyectos portables .dbvmail.json con historial de los 5 proyectos recientes en el Paso 1 (sin contraseñas)
+• Ayuda integrada bilingüe (? / F1) por pasos y herramientas, 11 temas visuales WCAG 2.1 e interfaz 100 % bilingüe (Español e Inglés)
 • Asistente de IA opcional (modelos locales con Ollama/LM Studio, claves API o agentes CLI) y servidor MCP local con barrera dura que impide envíos reales autónomos
 • Código abierto bajo licencia MIT
 ```
@@ -37,12 +38,13 @@ Características principales:
 ## Novedades de esta versión
 
 ```text
-v3.0.0 — Lanzamiento inicial nativo y multiplataforma:
-• Nuevo flujo guiado en 5 pasos (Datos, Documentos, Correo, Vista previa y Envío) construido en Rust + Tauri v2.
-• Bloques condicionales if / else en correos y plantillas con botón rápido «⚡ Si… (if)».
-• Soporte para plantillas Word (.docx) conservando el 100 % del diseño, Typst (.typ), división PDF, cifrado nativo AES-256 y AutoFirma en 2 fases.
-• Conexión directa con Microsoft 365 (OAuth2 PKCE), Gmail (Contraseña de aplicación), Outlook instalado en Windows y SMTP.
-• Interfaz 100 % bilingüe (Español / Inglés), 11 temas WCAG, asistente de IA opcional y ejemplo de prueba incluido.
+v3.1.0 — Vista previa desacoplada, control de páginas PDF, Typst modular y ayuda integrada:
+• Control automático de número de páginas por PDF en Preflight (avisa si un nombre largo desborda un diploma o carta a una segunda página).
+• Vista previa SVG en vivo en el Paso 2 (Modo Visual y Typst) con navegación documento a documento (◀ #1/N ▶), zoom local y ventana nativa desacoplable para otro monitor.
+• Plantillas Typst modulares (style.typ) con preámbulo estricto automático (evita PDFs enviados con [Nombre]), botón «Editar en DBV Typst Editor» y nueva plantilla Word de ejemplo.
+• Herramientas PDF reorganizadas en 3 pestañas claras (Dividir, Cifrar AES-256, AutoFirma), validación de nombres de archivo multiplataforma y botón «Probar fila #1».
+• Vista previa «ABC» de resultados directamente en el editor de correo (como en Word), adjuntos activos separados con aviso anti-olvido y apertura de adjuntos en 1 clic en el Paso 4.
+• Historial de los 5 proyectos recientes, modal editable de Cuentas de correo en Preferencias, menú Herramientas renovado y Ayuda integrada bilingüe (? / F1).
 ```
 
 ---
