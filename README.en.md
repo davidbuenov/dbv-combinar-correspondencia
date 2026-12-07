@@ -38,7 +38,7 @@
 | OS | How to install |
 | --- | --- |
 | 🪟 **Windows** | Available on **Microsoft Store** *(1-click install with automatic updates)*. |
-| 🍎 **macOS** | Download the **universal `.dmg`** (Apple Silicon + Intel) from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest) and drag the app to *Applications*. |
+| 🍎 **macOS** | Install via **Homebrew**: `brew tap davidbuenov/dbv-combinar-correspondencia && brew install --cask dbv-combinar-correspondencia`, or download the **universal `.dmg`** (Apple Silicon + Intel) from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest). |
 | 🐧 **Linux** | Download the **`.AppImage`** (run directly without installing) or the **`.deb`** package for Ubuntu/Debian from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest). |
 
 ---

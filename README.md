@@ -40,7 +40,7 @@ Descarga el instalador para tu sistema desde **[Releases (última versión)](htt
 | Sistema | Cómo instalar |
 | --- | --- |
 | 🪟 **Windows** | Disponible en **Microsoft Store** *(instalación en 1 clic con actualizaciones automáticas)*. |
-| 🍎 **macOS** | Descarga el paquete **`.dmg` universal** (Apple Silicon + Intel) desde Releases y arrastra la app a *Aplicaciones* *(soporte para **Homebrew** previsto)*. |
+| 🍎 **macOS** | Instala con **Homebrew**: `brew tap davidbuenov/dbv-combinar-correspondencia && brew install --cask dbv-combinar-correspondencia`, o descarga el **`.dmg` universal** (Apple Silicon + Intel) desde [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest). |
 | 🐧 **Linux** | Descarga el **`.AppImage`** (ejecutable directo sin instalar) o el paquete **`.deb`** para Ubuntu/Debian. |
 
 ---
