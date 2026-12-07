@@ -104,6 +104,16 @@ The repository includes a ready-to-open sample batch in [`ejemplos/curso-demo/`]
 
 ---
 
+## ☕ Did this app save you hours of work?
+
+This app is and will always remain **100% free and open source**. If you found it useful, you help a ton by leaving a **⭐ star on GitHub** or sharing it with someone who could use it.
+
+And if you feel you've found the mail-merge app of your life, it's saving you hours of tedious work, you can't wait to thank the developer… and simply can't resist clicking it 😄:
+
+[![Donate with PayPal](https://img.shields.io/badge/Donate-PayPal-00457C?style=flat&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=J5DXQN5VCBTVE)
+
+---
+
 <details>
 <summary>🛠️ <strong>For developers: building from source, tests, and OAuth2</strong></summary>
 

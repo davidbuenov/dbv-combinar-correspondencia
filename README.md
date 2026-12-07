@@ -105,6 +105,16 @@ El repositorio incluye un lote de ejemplo listo para abrir en [`ejemplos/curso-d
 
 ---
 
+## ☕ ¿Te ha ahorrado horas de trabajo?
+
+Esta aplicación es y seguirá siendo **100 % gratuita y de código abierto**. Si te ha resultado útil, ayudas muchísimo dejando una **⭐ estrella en GitHub** o compartiéndola con alguien a quien le venga bien.
+
+Y si sientes que has encontrado la aplicación de tu vida para combinar correspondencia, te está ahorrando muchas horas de trabajo, estás deseando agradecérselo al programador… y no puedes evitar pulsarlo 😄:
+
+[![Donar con PayPal](https://img.shields.io/badge/Donar-PayPal-00457C?style=flat&logo=paypal&logoColor=white)](https://www.paypal.com/donate?hosted_button_id=J5DXQN5VCBTVE)
+
+---
+
 <details>
 <summary>🛠️ <strong>Para desarrolladores: compilar desde el código fuente, tests y OAuth2</strong></summary>
 
