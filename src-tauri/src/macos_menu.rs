@@ -185,7 +185,8 @@ pub fn install<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
         ],
     )?;
 
-    app.set_menu(menu)
+    app.set_menu(menu)?;
+    Ok(())
 }
 
 /// Reenvía las acciones del menú nativo al frontend como evento `menu-action` (@spec REQ-13).
