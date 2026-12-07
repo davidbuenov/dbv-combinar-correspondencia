@@ -155,6 +155,12 @@ Para configurar un `Client ID` propio de Microsoft Entra ID en compilaciones loc
 
 ---
 
+## 🙌 Agradecimientos
+
+- **Ignacio Ferro Picón** — por sus valiosas aportaciones técnicas incorporadas en **`v3.1.0`** (control de número de páginas por PDF en Preflight y validación estricta `panic()` ante columnas faltantes en plantillas Typst).
+
+---
+
 <p align="center">
   <strong>Licencia MIT</strong> · © 2026 <a href="https://davidbuenov.com">David Bueno Vallejo</a> · Construido con <a href="https://github.com/davidbuenov/dbv-specs-ops">dbv-specs-ops</a>
 </p>

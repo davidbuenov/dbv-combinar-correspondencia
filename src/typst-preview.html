@@ -1,0 +1,207 @@
+<!doctype html>
+<!--
+  dbv-combinar-correspondencia — Ventana nativa desacoplada de vista previa Typst
+  Copyright (c) 2026 David Bueno Vallejo
+  Licensed under the MIT License. See LICENSE for details.
+  Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vista previa Typst</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f1f5f9;
+        --bar: #ffffff;
+        --fg: #0f172a;
+        --muted: #64748b;
+        --border: #cbd5e1;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f172a;
+          --bar: #1e293b;
+          --fg: #f8fafc;
+          --muted: #94a3b8;
+          --border: #334155;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        height: 100%;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: var(--bar);
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .title { font-weight: 600; font-size: 0.92rem; }
+      .pill {
+        font-size: 0.78rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .controls {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      button {
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bar);
+        color: var(--fg);
+        cursor: pointer;
+        font-size: 0.84rem;
+      }
+      button:hover { border-color: #3b82f6; }
+      main {
+        flex: 1;
+        overflow: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .page {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+        overflow: hidden;
+        flex-shrink: 0;
+        margin: 0 auto;
+      }
+      .page img { display: block; width: 100%; height: auto; }
+      .empty { color: var(--muted); margin-top: 40px; font-size: 0.92rem; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="title">Vista previa Typst</span>
+      <button type="button" id="btn-prev" title="Documento anterior">◀</button>
+      <span id="row-pill" class="pill">#1</span>
+      <button type="button" id="btn-next" title="Documento siguiente">▶</button>
+      <span id="page-pill" class="pill">0 pág.</span>
+      <div class="controls">
+        <button type="button" id="btn-refresh" title="Actualizar vista previa">🔄 Actualizar</button>
+        <button type="button" id="btn-out" title="Alejar">−</button>
+        <button type="button" id="btn-reset" title="Restablecer al 100%">100%</button>
+        <button type="button" id="btn-in" title="Acercar">+</button>
+        <button type="button" id="btn-pin" title="Mantener siempre visible">📌</button>
+      </div>
+    </header>
+    <main id="pages-host"><div class="empty">Esperando vista previa…</div></main>
+    <script>
+      (function () {
+        const invoke = window.__TAURI__?.core?.invoke;
+        const listen = window.__TAURI__?.event?.listen;
+        const getCurrentWindow = window.__TAURI__?.window?.getCurrentWindow;
+        const host = document.getElementById("pages-host");
+        const pill = document.getElementById("page-pill");
+        const rowPill = document.getElementById("row-pill");
+        const btnPrev = document.getElementById("btn-prev");
+        const btnNext = document.getElementById("btn-next");
+        const btnRefresh = document.getElementById("btn-refresh");
+        const btnReset = document.getElementById("btn-reset");
+        const btnPin = document.getElementById("btn-pin");
+
+        let zoom = 100;
+        let blobUrls = [];
+        let pinned = false;
+
+        function setZoom(next) {
+          zoom = Math.max(40, Math.min(300, Math.round(next)));
+          btnReset.textContent = `${zoom}%`;
+          host.querySelectorAll(".page").forEach((el) => {
+            el.style.width = `${zoom}%`;
+          });
+        }
+
+        function renderState(payload) {
+          for (const url of blobUrls) {
+            try { URL.revokeObjectURL(url); } catch (_) {}
+          }
+          blobUrls = [];
+          const list = Array.isArray(payload) ? payload : (Array.isArray(payload?.pages) ? payload.pages : []);
+          const rowOffset = Number(payload?.rowOffset || 0);
+          const totalRows = Number(payload?.totalRows || 0);
+          rowPill.textContent = totalRows > 0 ? `#${rowOffset + 1}/${totalRows}` : "#1";
+          btnPrev.disabled = totalRows <= 1 || rowOffset <= 0;
+          btnNext.disabled = totalRows <= 1 || rowOffset >= totalRows - 1;
+          pill.textContent = `${list.length} pág.`;
+          host.replaceChildren();
+          if (!list.length) {
+            const empty = document.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "Sin páginas renderizadas todavía.";
+            host.append(empty);
+            return;
+          }
+          list.forEach((svg, idx) => {
+            const frame = document.createElement("div");
+            frame.className = "page";
+            frame.style.width = `${zoom}%`;
+            const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            blobUrls.push(url);
+            const img = document.createElement("img");
+            img.src = url;
+            img.alt = `Página ${idx + 1}`;
+            frame.append(img);
+            host.append(frame);
+          });
+        }
+
+        btnPrev.addEventListener("click", () => invoke?.("typst_preview_command", { action: "prev" }));
+        btnNext.addEventListener("click", () => invoke?.("typst_preview_command", { action: "next" }));
+        btnRefresh.addEventListener("click", () => invoke?.("typst_preview_command", { action: "refresh" }));
+        document.getElementById("btn-out").addEventListener("click", () => setZoom(zoom - 15));
+        document.getElementById("btn-in").addEventListener("click", () => setZoom(zoom + 15));
+        btnReset.addEventListener("click", () => setZoom(100));
+        btnPin.addEventListener("click", async () => {
+          const win = getCurrentWindow ? getCurrentWindow() : null;
+          if (!win) return;
+          pinned = !pinned;
+          await win.setAlwaysOnTop(pinned);
+          btnPin.style.borderColor = pinned ? "#3b82f6" : "";
+        });
+
+        window.addEventListener(
+          "wheel",
+          (e) => {
+            if (!e.ctrlKey && !e.metaKey) return;
+            e.preventDefault();
+            setZoom(zoom + (e.deltaY < 0 ? 15 : -15));
+          },
+          { passive: false }
+        );
+
+        if (typeof listen === "function") {
+          listen("typst-preview-update", (ev) => renderState(ev.payload));
+        }
+        if (typeof invoke === "function") {
+          invoke("get_typst_preview_pages").then(renderState).catch(() => {});
+        }
+      })();
+    </script>
+  </body>
+</html>

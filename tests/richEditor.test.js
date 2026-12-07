@@ -55,4 +55,20 @@ describe('Editor visual WYSIWYG con campos {{Campo}} (@spec REQ-02, RNF-02)', ()
     expect(clean).not.toContain('<script');
     expect(clean).not.toContain('onerror');
   });
+
+  it('conserva el contenido al cambiar Visual -> HTML -> Texto -> Visual (@spec REQ-02)', () => {
+    const api = loadEditor();
+    const host = document.querySelector('#host');
+    const editor = api.createRichEditor(host);
+    editor.setValue({
+      isHtml: true,
+      bodyHtml: '<p>Hola <strong>{{Nombre}}</strong></p>',
+    });
+    editor.switchMode('html');
+    editor.switchMode('text');
+    editor.switchMode('visual');
+    const finalVal = editor.getValue();
+    expect(finalVal.bodyHtml).toContain('{{Nombre}}');
+    expect(finalVal.bodyHtml).toContain('Hola');
+  });
 });

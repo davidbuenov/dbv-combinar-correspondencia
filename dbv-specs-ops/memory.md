@@ -3,8 +3,8 @@
 > *Consulta este archivo al inicio de cada sesión para recuperar el hilo técnico y las decisiones tomadas.*
 
 ## 🎯 Contexto Activo
-- **Estado actual del desarrollo:** Verticales **V0 a V5** construidas completamente (backend Rust + 5 vistas frontend + Editor WYSIWYG con `{{Campo}}` + servidor MCP interno + Agent Plugin 1.0.0) y en verificación final (**V6**).
-- **Foco inmediato:** Cerrar verificación de tests (`cargo test`, `vitest`, `sync-ai.mjs`, `dbv-lint.py`) y dejar el proyecto listo para `/code-simplify` (con auditoría Impeccable) y `/ship`.
+- **Estado actual del desarrollo:** Release **`v3.1.0`** cerrada en `/ship` (`REQ-14`..`REQ-20` completados y verificados).
+- **Foco inmediato:** Publicar tag `v3.1.0` en GitHub Actions y validar binarios multiplataforma.
 
 ## 🏗️ Log de Decisiones Técnicas (ADR Ligero)
 - **2026-12-06 - ADR-01 Repositorio independiente con licencia MIT:** Se crea `dbv-combinar-correspondencia` como repo propio derivado de `dbv-tauri-starter` en lugar de subcarpeta en `CombinarCorrespondencia` (GPL-3.0, Word/VBA v2.1) para mantener licencia MIT limpia, compatibilidad total con los workflows CI/CD y `sync-ai.mjs` del starter, y no romper los enlaces ni GitHub Pages de los 11 videotutoriales clásicos.
@@ -20,11 +20,14 @@
 ## ⚠️ Lecciones Aprendidas / Errores Evitados
 - En `v2.0` (VBA), los mayores puntos de dolor fueron la dependencia de PDFCreator, los errores COM opacos de Outlook (`-2147467259`), los bloqueos antispam al enviar rápido a dominios universitarios (`@uma.es`), la mutación destructiva de documentos al leer etiquetas y la falta de un modo Borradores / validación previa. En `v3.0` se diseñan de raíz el throttling configurable, modo Borradores por defecto, consola en vivo y salida no destructiva.
 - **macOS (2026-12-07):** Al compilar desde Windows es fácil dejar los menús `.header-menu` visibles dentro de la ventana en macOS y olvidar `xattr -cr` en las instrucciones de instalación. Se adopta el patrón completo de `dbv-md-reader` (RF-65) / `dbv-typst-editor` (RF-125): `native_menu.rs` + `macos_menu.rs` + `src/nativeMenu.js` + `body.native-menus .header-menu { display: none !important; }`, y se refuerza la documentación en `NATIVE_DESKTOP_APPS.md` §6 (puntos 10 y 11) y §7.
+- **Convención de agradecimientos (2026-12-07):** Los agradecimientos o créditos a colaboradores externos (p. ej. **Ignacio Ferro Picón** en `v3.1.0`) se incluyen **únicamente** en `CHANGELOG.md`/`CHANGELOG.en.md` o en un apartado del `README.md`, **nunca** en el modal «Acerca de» dentro de la aplicación.
+- **Tauri v2 Windows / WebView2 (2026-12-07):** Todo comando `#[tauri::command]` que invoque `WebviewWindowBuilder::build()` **DEBE ser `async`**; si es síncrono, se ejecuta en el hilo principal de UI de Windows y produce deadlock en WebView2 (ventana nueva congelada en blanco que no responde a cerrar).
 
 ## 🚫 Rejection Memory (Caminos Descartados)
 - **REJECTED-01** (2026-12-06) · Ámbito: Arquitectura de la aplicación v3.0 — Intento: Construir v3.0 como Microsoft Office Web Add-in (`Office.js`) → Motivo: El sandbox de `Office.js` impide acceder libremente a carpetas locales y adjuntar PDFs existentes (p. ej. generados con Typst/AutoFirma), no permite exportar/cifrar PDFs localmente sin servidor externo, y exige hosting HTTPS permanente + registro en Entra ID con consentimiento IT → En su lugar: App de escritorio nativa en Rust + Tauri v2 derivada de `dbv-tauri-starter`.
 - **REJECTED-02** (2026-12-06) · Ámbito: Estructura de repositorio — Intento: Meter v3.0 como subcarpeta dentro de `CombinarCorrespondencia` → Motivo: Conflicto de licencia (GPL-3.0 vs MIT), ruptura de rutas de CI/CD y `sync-ai.mjs` de `dbv-tauri-starter`, y riesgo de colisión de tags con la edición clásica v2.x → En su lugar: Repositorio independiente `dbv-combinar-correspondencia`.
 - **REJECTED-03** (2026-12-06) · Ámbito: Autenticación por defecto para Google / Gmail — Intento: Usar OAuth2 centralizado de Google Cloud como vía principal para usuarios finales → Motivo: Los scopes `gmail.send`/`gmail.compose` son *Restricted Scopes* que exigen proceso complejo de verificación y auditoría anual de pago CASA Tier 2 para superar el tope de 100 usuarios → En su lugar: Vía principal guiada con **Contraseña de aplicación de Google (16 letras) + SMTP `smtp.gmail.com:587` (`lettre`) + `keyring`**, manteniendo OAuth2 PKCE como opción avanzada colapsada.
+- **REJECTED-04** (2026-12-07) · Ámbito: Previsualización integrada de plantillas Typst en Paso 2 — Intento: Conectar con el servidor MCP de `dbv-typst-editor` como motor de renderizado entre apps → Motivo: Acoplamiento innecesario entre dos apps de escritorio (requiere `dbv-typst-editor` abierto con MCP activo y gestión de puertos/procesos) → En su lugar: Previsualizador SVG ligero nativo con `typst compile --format svg` sobre la fila #1 + botón «Editar en DBV Typst Editor» con recarga automática al recuperar foco.
 
 ## 🗺️ Mapa de Relaciones
 - **Backend Rust (`src-tauri/src/`):**

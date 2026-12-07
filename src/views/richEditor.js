@@ -38,10 +38,23 @@
     return sanitizeHtml(clone.innerHTML);
   }
 
+  function plainTextToHtml(text) {
+    const escaped = String(text ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    return escaped
+      .split(/\r?\n\r?\n/)
+      .map((b) => `<p>${b.replace(/\r?\n/g, "<br/>")}</p>`)
+      .join("");
+  }
+
   /** Crea una instancia del editor visual de correo con barra clásica e inserción de campos (@spec REQ-02). */
   function createRichEditor(container, options) {
     const onChange = options?.onChange || (() => {});
     let mode = "visual"; // 'visual' | 'html' | 'text'
+    let lastRichHtml = "";
+    let lastTextSnapshot = "";
     let currentFields = [];
 
     const wrapper = document.createElement("div");
@@ -250,14 +263,27 @@
     function switchMode(nextMode) {
       if (nextMode === mode) return;
       const current = getValue();
+      const prevMode = mode;
+      if (prevMode === "visual" || prevMode === "html") {
+        lastRichHtml = current.bodyHtml;
+        lastTextSnapshot = current.bodyText;
+      }
       mode = nextMode;
       modeToggle.value = mode;
       if (mode === "visual") {
-        surface.innerHTML = sanitizeHtml(tokensToPills(current.bodyHtml));
+        const htmlToShow =
+          prevMode === "text"
+            ? (current.bodyText === lastTextSnapshot && lastRichHtml ? lastRichHtml : plainTextToHtml(current.bodyText))
+            : current.bodyHtml;
+        surface.innerHTML = sanitizeHtml(tokensToPills(htmlToShow));
         surface.classList.remove("hidden");
         sourceArea.classList.add("hidden");
       } else if (mode === "html") {
-        sourceArea.value = current.bodyHtml;
+        const htmlToShow =
+          prevMode === "text"
+            ? (current.bodyText === lastTextSnapshot && lastRichHtml ? lastRichHtml : plainTextToHtml(current.bodyText))
+            : current.bodyHtml;
+        sourceArea.value = htmlToShow;
         surface.classList.add("hidden");
         sourceArea.classList.remove("hidden");
       } else {
@@ -281,7 +307,10 @@
         bodyText = tmp.textContent || "";
       } else {
         bodyText = sourceArea.value;
-        bodyHtml = "";
+        bodyHtml =
+          bodyText === lastTextSnapshot && lastRichHtml
+            ? lastRichHtml
+            : plainTextToHtml(bodyText);
       }
       return { bodyHtml, bodyText, isHtml: mode !== "text" };
     }
@@ -290,6 +319,8 @@
       const isHtml = template?.isHtml !== false;
       const html = template?.bodyHtml || "";
       const text = template?.bodyText || "";
+      lastRichHtml = html;
+      lastTextSnapshot = text;
       mode = isHtml ? "visual" : "text";
       modeToggle.value = mode;
       if (isHtml) {
@@ -303,7 +334,40 @@
       }
     }
 
-    wrapper.append(toolbar, fieldsBar, surface, sourceArea);
+    // Capa de solo lectura para «ABC» Vista previa de resultados (estilo Word)
+    const previewOverlay = document.createElement("div");
+    previewOverlay.className = "rich-editor-preview-surface hidden";
+    previewOverlay.setAttribute("aria-readonly", "true");
+
+    function setPreviewMode(active, renderedHtml, renderedText, isHtmlMode) {
+      toolbar.classList.toggle("hidden", active);
+      fieldsBar.classList.toggle("hidden", active);
+      if (active) {
+        surface.classList.add("hidden");
+        sourceArea.classList.add("hidden");
+        previewOverlay.classList.remove("hidden");
+        if (isHtmlMode !== false) {
+          previewOverlay.innerHTML = sanitizeHtml(renderedHtml || "");
+        } else {
+          const pre = document.createElement("pre");
+          pre.style.margin = "0";
+          pre.style.whiteSpace = "pre-wrap";
+          pre.textContent = renderedText || "";
+          previewOverlay.replaceChildren(pre);
+        }
+      } else {
+        previewOverlay.classList.add("hidden");
+        if (mode === "visual") {
+          surface.classList.remove("hidden");
+          sourceArea.classList.add("hidden");
+        } else {
+          surface.classList.add("hidden");
+          sourceArea.classList.remove("hidden");
+        }
+      }
+    }
+
+    wrapper.append(toolbar, fieldsBar, surface, sourceArea, previewOverlay);
     container.replaceChildren(wrapper);
     setFields([]);
 
@@ -313,6 +377,7 @@
       getValue,
       setValue,
       switchMode,
+      setPreviewMode,
       focus: () => (mode === "visual" ? surface.focus() : sourceArea.focus()),
     };
   }

@@ -1,6 +1,6 @@
 [package]
 name = "dbv-combinar-correspondencia"
-version = "3.0.1"
+version = "3.1.0"
 description = "DBV Combinar Correspondencia — Combinación de correspondencia multiplataforma con Typst, cifrado PDF, correo multi-proveedor e IA nativa"
 authors = ["David Bueno Vallejo"]
 edition = "2021"

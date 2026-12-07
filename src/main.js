@@ -46,8 +46,31 @@
     document.body.classList.toggle("is-dirty", isDirty);
   }
 
-  function goToStep(stepNumber) {
+  async function goToStep(stepNumber) {
     const clamped = Math.max(1, Math.min(TOTAL_STEPS, Number(stepNumber) || 1));
+    // Red de seguridad anti-olvido en Paso 3 si escribió un patrón sin pulsar "+ Añadir patrón" (@spec REQ-17)
+    if (currentStep === 3 && clamped > 3 && window.dbvMailView?.hasPendingPattern?.()) {
+      const choice = await aiConfirm({
+        title: window.dbvI18n.bi("Patrón de adjunto sin añadir", "Unadded attachment pattern"),
+        text: window.dbvI18n.bi(
+          "Has escrito un patrón o carpeta en el Paso 3 pero no pulsaste «+ Añadir patrón». ¿Qué deseas hacer?",
+          "You typed a pattern or folder in Step 3 without clicking «+ Add pattern». What would you like to do?"
+        ),
+        choices: [
+          { key: "stay", label: window.dbvI18n.bi("Quedarme aquí", "Stay here"), tone: "secondary" },
+          { key: "skip", label: window.dbvI18n.bi("Continuar sin añadir", "Continue without adding"), tone: "secondary" },
+          { key: "add", label: window.dbvI18n.bi("Añadir patrón y continuar", "Add pattern & continue"), tone: "primary" },
+        ],
+      });
+      if (choice === "stay" || choice === "cancel") return;
+      if (choice === "add") {
+        const added = window.dbvMailView.commitPendingPattern();
+        if (!added) {
+          showToast(window.dbvI18n.bi("Indica patrón y carpeta antes de añadirlo.", "Enter both pattern and folder first."), "error");
+          return;
+        }
+      }
+    }
     currentStep = clamped;
     document.querySelectorAll("[data-step]").forEach((btn) => {
       const active = Number(btn.dataset.step) === currentStep;
@@ -60,8 +83,12 @@
     });
     if (btnPrev) btnPrev.disabled = currentStep <= 1;
     if (btnNext) btnNext.disabled = currentStep >= TOTAL_STEPS;
-    if (currentStep === 4) {
+    if (currentStep === 2) {
+      window.dbvDocsView?.onStepEnter?.();
+    } else if (currentStep === 4) {
       window.dbvPreviewView?.refresh?.();
+    } else if (currentStep === 5) {
+      window.dbvSendView?.render?.();
     }
     syncLiveContextFile();
     aiApp?.refreshContext?.();
@@ -448,7 +475,7 @@
 
   async function openAboutModal() {
     closeAllHeaderMenus();
-    const version = getVersion ? await getVersion() : "3.0.1";
+    const version = getVersion ? await getVersion() : "3.1.0";
     aboutVersionEl.textContent = t("about.version", { version });
     const platEl = document.querySelector("#about-platform");
     if (platEl) {
@@ -505,6 +532,27 @@
         break;
       default:
         break;
+    }
+  }
+
+  async function closeCurrentProject() {
+    if (isDirty) {
+      const ok = await confirmDiscardChanges();
+      if (!ok) return;
+    }
+    await window.dbvDataView?.reset?.();
+    window.dbvMailView?.reset?.();
+    setDirty(false);
+    await goToStep(1);
+    showToast(window.dbvI18n.bi("Proyecto cerrado.", "Project closed."));
+    consoleApi.log("info", window.dbvI18n.bi("Proyecto cerrado.", "Project closed."));
+  }
+
+  async function quitApplication() {
+    if (currentWindow?.close) {
+      await currentWindow.close();
+    } else {
+      window.close();
     }
   }
 
@@ -624,12 +672,23 @@
         if (cmd === "open-data") { goToStep(1); window.dbvDataView?.pickAndLoadFile?.(); }
         else if (cmd === "load-project") window.dbvMailView?.loadProjectAction?.();
         else if (cmd === "save-project") window.dbvMailView?.saveProjectAction?.();
+        else if (cmd === "close-project") closeCurrentProject();
+        else if (cmd === "quit-app") quitApplication();
+        else if (cmd === "tool-split-pdf") { goToStep(2); window.dbvDocsView?.openPdfToolTab?.("split"); }
+        else if (cmd === "tool-encrypt-pdf") { goToStep(2); window.dbvDocsView?.openPdfToolTab?.("encrypt"); }
+        else if (cmd === "tool-autofirma") { goToStep(2); window.dbvDocsView?.openPdfToolTab?.("autofirma"); }
+        else if (cmd === "tool-toggle-mcp") window.dbvSendView?.toggleMcpServer?.();
         else if (cmd === "toggle-console") consoleApi.toggle();
         else if (cmd === "open-themes") openThemesModal();
         else if (cmd === "connect-ai") openConnectAiDialog();
-        else if (cmd === "mail-accounts") { goToStep(5); }
+        else if (cmd === "mail-accounts") window.dbvSendView?.openAccountsModal?.();
         else if (cmd?.startsWith("step-")) goToStep(Number(cmd.slice(5)));
       });
+    });
+
+    document.querySelector("#btn-help")?.addEventListener("click", () => {
+      const stepTabMap = { 1: "data", 2: "docs", 3: "mail", 4: "preview", 5: "send" };
+      window.dbvHelpDialog?.open?.(stepTabMap[currentStep] || "data");
     });
 
     // Selector segmentado de idioma ES | EN
@@ -655,6 +714,19 @@
     document.querySelector("#ai-connect-close").addEventListener("click", () => connectModalEl.classList.add("hidden"));
     document.querySelector("#ai-connect-backdrop").addEventListener("click", () => connectModalEl.classList.add("hidden"));
 
+    // Bloquear Ctrl+rueda global para evitar que WebView2 descuadre la UI entera;
+    // dentro de la vista previa SVG (.typst-svg-preview-body) tiene su propio zoom controlado.
+    window.addEventListener(
+      "wheel",
+      (event) => {
+        if (!event.ctrlKey && !event.metaKey) return;
+        if (!event.target?.closest?.(".typst-svg-preview-body")) {
+          event.preventDefault();
+        }
+      },
+      { passive: false }
+    );
+
     document.addEventListener("keydown", (event) => {
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
@@ -663,6 +735,12 @@
         if (themesModalEl && !themesModalEl.classList.contains("hidden")) themesModalEl.classList.add("hidden");
         if (!connectModalEl.classList.contains("hidden")) connectModalEl.classList.add("hidden");
         if (!aboutModalEl.classList.contains("hidden")) aboutModalEl.classList.add("hidden");
+        window.dbvSendView?.closeAccountsModal?.();
+        window.dbvHelpDialog?.close?.();
+      } else if (event.key === "F1") {
+        event.preventDefault();
+        const stepTabMap = { 1: "data", 2: "docs", 3: "mail", 4: "preview", 5: "send" };
+        window.dbvHelpDialog?.open?.(stepTabMap[currentStep] || "data");
       } else if (mod && event.shiftKey && key === "i") {
         event.preventDefault();
         toggleAssistant();
@@ -676,6 +754,12 @@
       } else if (mod && !event.shiftKey && key === "s") {
         event.preventDefault();
         window.dbvMailView?.saveProjectAction?.();
+      } else if (mod && event.shiftKey && key === "w") {
+        event.preventDefault();
+        closeCurrentProject();
+      } else if (mod && !event.shiftKey && key === "q" && !window.dbvNativeMenu?.isMacOs?.()) {
+        event.preventDefault();
+        quitApplication();
       } else if (mod && !event.shiftKey && ["1", "2", "3", "4", "5"].includes(key)) {
         event.preventDefault();
         goToStep(Number(key));

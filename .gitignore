@@ -26,3 +26,5 @@ docs/images/
 *.njsproj
 *.sln
 *.sw?
+~$*.docx
+~$*.xlsx

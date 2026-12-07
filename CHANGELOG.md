@@ -10,6 +10,43 @@ Registro de cambios exclusivo de la aplicación **DBV Combinar Correspondencia**
 
 ---
 
+## [3.1.0] — 2026-12-07
+
+Gran mejora de experiencia de usuario, robustez de plantillas Typst/PDF, vista previa desacoplable y ayuda integrada.
+
+> **Agradecimientos:** Gracias a **Ignacio Ferro Picón** por sus aportaciones clave sobre el control de número de páginas por PDF en Preflight y el modo estricto (`panic()`) ante columnas faltantes en plantillas Typst.
+
+### Añadido
+
+- **Control de número de páginas por PDF (`lopdf`):** Preflight (Paso 4) y el resumen del Paso 2 cuentan las páginas de cada PDF personalizado y avisan cuando un destinatario se desvía de la moda del lote (p. ej., un nombre o dirección largos que empujan la firma a una segunda página).
+- **Plantillas Typst modulares con inyección silenciosa y modo estricto:**
+  - En el editor interno ya no aparece el preámbulo `sys.inputs` / `#let campo`: el backend Rust lo inyecta silenciosamente y dispara `panic()` si falta una columna del Excel en modo lote, evitando PDFs enviados con `[Nombre]`.
+  - Nuevo ejemplo modular [`ejemplos/diploma-modular/`](./ejemplos/diploma-modular/) (`diploma.typ` + `style.typ` + `dbv.typ`) y plantilla Word de ejemplo [`ejemplos/curso-demo/plantilla-certificado.docx`](./ejemplos/curso-demo/plantilla-certificado.docx).
+  - Botón **«✎ Editar en DBV Typst Editor»** (con detección automática en Windows Microsoft Store/NSIS, macOS y Linux, generación automática de `dbv.typ` con datos reales de muestra de la fila #1, recarga automática al volver el foco e invitación a descarga si no está instalado).
+- **Vista previa SVG rápida y ventana nativa desacoplada (Paso 2):**
+  - Vista previa SVG en vivo de los documentos (activada automáticamente en Modo Visual y Modo Typst) con navegación **`◀ #1/N ▶`**, zoom local (`Ctrl + rueda`, `−` / `100%` / `+`) y botón **`⧉`** para sacar la vista previa a una **ventana nativa independiente** (movible a otro monitor, siempre visible `📌` y con control bidireccional `◀ ▶` / `🔄 Actualizar`).
+  - Botón **«👁 Probar fila #1»** en Visual, Typst y Word, más progreso/resumen inline con acceso directo `📂 Abrir carpeta`.
+- **Paso 2 — Herramientas PDF en 3 pestañas guiadas:** *Dividir PDF multipágina*, *Cifrar PDFs (AES-256)* (con botones `Carpeta…`) y *Firma en 2 fases (AutoFirma)* con mini-guías, etiquetas claras, herencia de carpeta y desplegable unificado `+ Campo Excel…`.
+- **Paso 3 — ««ABC» Vista previa de resultados» (estilo Word) y adjuntos claros:**
+  - Botón toggle centrado junto a *Asunto del correo* para ver asunto y cuerpo resueltos en solo lectura recorriendo los destinatarios (`◀ #1/N ▶`).
+  - Separación visual entre **Adjuntos activos (N)** y **Añadir nuevo adjunto** (3 pestañas), deduplicación de reglas y aviso anti-olvido si hay patrón escrito sin pulsar `+ Añadir patrón`.
+- **Paso 4 — Abrir adjuntos con un clic:** pulsar sobre cualquier adjunto existente lo abre directamente con la aplicación asociada del sistema operativo.
+- **Validación única multiplataforma de nombres de fichero (`filenameGuard.js` + `sanitize_filename`):** detecta caracteres prohibidos en Windows/macOS/Linux, puntos finales y nombres reservados de Windows, resalta el campo en ámbar, registra el aviso en la consola y deshabilita los botones asociados hasta corregirlo.
+- **Reorganización de menús, 5 proyectos recientes, modal de Cuentas editable y Ayuda integrada:**
+  - Menú `Herramientas` con herramientas reales (Dividir PDF, Cifrar AES-256, AutoFirma, Servidor MCP HTTP, Consola), retirando los 5 pasos del stepper.
+  - `Archivo → Cerrar proyecto` (`Ctrl+Mayús+W`) y `Archivo → Salir` (`Ctrl+Q`, omitido del menú Archivo en macOS para no duplicar `Salir ⌘Q`).
+  - Historial de los **5 proyectos recientes** en el Paso 1 con apertura en 1 clic y borrado del historial (`✕`).
+  - Modal dedicado **Preferencias → Cuentas de correo…** con edición inline de cuentas guardadas y Paso 5 simplificado con controles progresivos y tiempo estimado del lote.
+  - **Ayuda integrada (`?` / `F1`)** bilingüe ES/EN con 7 pestañas y enlaces contextuales `?`.
+
+### Corregido
+
+- **Editor WYSIWYG (Paso 3):** corregido el bug por el que cambiar `Visual → HTML → Texto → Visual` dejaba el cuerpo en blanco.
+- **Zoom accidental en WebView2:** bloqueado `Ctrl + rueda` fuera de la vista previa SVG para evitar que escale y descuadre la barra superior.
+- **Botón OAuth2 en Paso 5:** ocultado automáticamente si la cuenta OAuth2 no tiene un `Client ID` configurado.
+
+---
+
 ## [3.0.1] — 2026-12-07
 
 Actualización centrada en la experiencia nativa de **macOS** *(sin cambios necesarios para el paquete de Microsoft Store en Windows)*.

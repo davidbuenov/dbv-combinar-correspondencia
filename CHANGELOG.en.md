@@ -10,6 +10,43 @@ Changelog exclusively for the **DBV Combinar Correspondencia** application (kept
 
 ---
 
+## [3.1.0] — 2026-12-07
+
+Major UX, Typst/PDF reliability, detachable live preview, and built-in help release.
+
+> **Acknowledgements:** Thanks to **Ignacio Ferro Picón** for his valuable feedback on PDF page-count anomaly detection in Preflight and strict mode (`panic()`) for missing columns in Typst templates.
+
+### Added
+
+- **PDF page-count check (`lopdf`):** Preflight (Step 4) and the Step 2 summary count pages for every personalized PDF and flag any recipient whose page count deviates from the batch mode (e.g. a long name or address pushing a signature onto page 2).
+- **Modular Typst templates with silent strict preamble:**
+  - In the built-in editor, the `sys.inputs` / `#let campo` boilerplate is hidden and injected silently by the Rust backend in strict mode (`panic()` if an Excel column is missing during batch generation, preventing letters going out with `[Name]`).
+  - New modular example [`ejemplos/diploma-modular/`](./ejemplos/diploma-modular/) (`diploma.typ` + `style.typ` + `dbv.typ`) and sample Word template [`ejemplos/curso-demo/plantilla-certificado.docx`](./ejemplos/curso-demo/plantilla-certificado.docx).
+  - **«✎ Edit in DBV Typst Editor»** button (auto-detecting Windows Microsoft Store/NSIS, macOS, and Linux installations, auto-generating `dbv.typ` with live row #1 sample data, auto-reloading on window focus, and offering a download prompt if not installed).
+- **Fast SVG preview & detachable native window (Step 2):**
+  - Live SVG preview enabled automatically in Visual Mode and Typst Mode with **`◀ #1/N ▶`** document navigation, local zoom (`Ctrl + wheel`, `−` / `100%` / `+`), and a **`⧉`** button to detach the preview into an **independent native OS window** (moveable to a second monitor, always-on-top `📌`, with bidirectional `◀ ▶` and `🔄 Refresh` controls).
+  - **«👁 Test row #1»** button in Visual, Typst, and Word modes, plus inline generation status with `📂 Open folder`.
+- **Step 2 — Optional PDF Tools in 3 guided tabs:** *Split multi-page PDF*, *Encrypt PDFs (AES-256)* (with `Folder…` pickers), and *2-phase Signing (AutoFirma)* with mini-guides, clear labels, folder inheritance, and unified `+ Excel field…` dropdowns.
+- **Step 3 — Word-style ««ABC» Preview results» & clear attachments:**
+  - Centered toggle button above the email subject to inspect resolved subject and body in read-only mode across recipients (`◀ #1/N ▶`).
+  - Clear visual split between **Active attachments (N)** and **Add new attachment** (3 tabs), rule deduplication, and unadded-pattern warning.
+- **Step 4 — Click-to-open attachments:** clicking any existing attachment opens it directly with the OS default application.
+- **Unified cross-platform filename validation (`filenameGuard.js` + `sanitize_filename`):** checks illegal Windows/macOS/Linux characters, trailing dots/spaces, and Windows reserved names, highlights the field in amber, logs to the console, and disables associated action buttons until fixed.
+- **Menu cleanup, 5 recent projects, editable Accounts modal, and Built-in Help:**
+  - `Tools` menu now hosts real tools (Split PDF, Encrypt AES-256, AutoFirma, MCP HTTP server, Console) instead of repeating the 5 stepper steps.
+  - `File → Close project` (`Ctrl+Shift+W`) and `File → Quit` (`Ctrl+Q`, omitted from File on macOS to avoid duplicating native `Quit ⌘Q`).
+  - Up to **5 recent projects** in Step 1 with 1-click resume and `✕` history removal.
+  - Dedicated **Preferences → Mail accounts…** modal with inline editing of saved accounts and simplified Step 5 with progressive controls and batch ETA.
+  - Bilingual ES/EN **Built-in Help (`?` / `F1`)** with 7 tabs and contextual `?` links.
+
+### Fixed
+
+- **WYSIWYG editor (Step 3):** fixed a bug where switching `Visual → HTML → Plain text → Visual` cleared the email body.
+- **Accidental WebView2 zoom:** blocked global `Ctrl + wheel` outside the SVG preview pane so the top bar cannot be distorted.
+- **OAuth2 button in Step 5:** hidden automatically when an OAuth2 account has no configured `Client ID`.
+
+---
+
 ## [3.0.1] — 2026-12-07
 
 Maintenance release focused on the native **macOS** experience *(no Microsoft Store Windows update required)*.

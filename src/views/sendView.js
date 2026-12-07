@@ -5,7 +5,7 @@
 // Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
 // =============================================================================
 //
-// @spec REQ-08, REQ-09, REQ-11, REQ-12
+// @spec REQ-08, REQ-09, REQ-11, REQ-12, REQ-18
 
 (function () {
   const invoke = () => window.__TAURI__?.core?.invoke;
@@ -67,10 +67,62 @@
   let oauthDefaults = { hasGoogleClientId: false, hasMicrosoftClientId: false };
   let draftsOnly = true;
   let lastOutcomes = [];
+  let batchRunning = false;
   let mcpPort = null;
   let speedPreset = "uma"; // 'uma' | 'conservative' | 'fast'
-  let wizardOpen = false;
   let wizardProvider = "outlookCom";
+  let editingAccountId = "";
+
+  function estimateBatchMinutes(count) {
+    if (!count || count <= 0) return "";
+    const avgDelay = (Number(throttle.delayMinSecs || 0) + Number(throttle.delayMaxSecs || 0)) / 2;
+    const pauses = throttle.batchPauseEvery > 0
+      ? Math.floor(Math.max(0, count - 1) / throttle.batchPauseEvery) * Number(throttle.batchPauseSecs || 0)
+      : 0;
+    const totalSecs = Math.round(Math.max(0, count - 1) * avgDelay + pauses + count * 0.6);
+    if (totalSecs < 60) return bi(`~${totalSecs} s`, `~${totalSecs} s`);
+    const mins = Math.floor(totalSecs / 60);
+    const rem = totalSecs % 60;
+    return `~${mins} min ${rem} s`;
+  }
+
+  function renderAccountsModal() {
+    const body = document.querySelector("#accounts-modal-body");
+    if (!body) return;
+    body.replaceChildren(renderAccountWizard());
+  }
+
+  function openAccountsModal() {
+    const modal = document.querySelector("#accounts-modal");
+    if (!modal) return;
+    renderAccountsModal();
+    modal.classList.remove("hidden");
+  }
+
+  function closeAccountsModal() {
+    document.querySelector("#accounts-modal")?.classList.add("hidden");
+  }
+
+  async function toggleMcpServer() {
+    const inv = invoke();
+    if (!inv) return;
+    try {
+      mcpPort = await inv("mcp_toggle_http_server", { enable: !mcpPort, port: 3847 });
+      const msg = mcpPort
+        ? bi(`Servidor MCP HTTP activo en http://127.0.0.1:${mcpPort}/mcp`, `MCP HTTP server running at http://127.0.0.1:${mcpPort}/mcp`)
+        : bi("Servidor MCP HTTP detenido.", "MCP HTTP server stopped.");
+      window.dbvConsole?.log("info", msg);
+      window.dbvApp?.showToast(msg);
+      const menuBtn = document.querySelector("#menu-tool-mcp");
+      if (menuBtn) {
+        menuBtn.textContent = mcpPort
+          ? bi(`Detener servidor MCP HTTP (127.0.0.1:${mcpPort})`, `Stop MCP HTTP server (127.0.0.1:${mcpPort})`)
+          : bi("Activar servidor MCP HTTP (puerto 3847)", "Start MCP HTTP server (port 3847)");
+      }
+    } catch (err) {
+      window.dbvApp?.showToast(String(err), "error");
+    }
+  }
 
   let throttle = {
     delayMinSecs: 3,
@@ -161,7 +213,7 @@
     );
     if (existing) {
       rememberAccount(existing.id);
-      wizardOpen = false;
+      closeAccountsModal();
       render();
       return;
     }
@@ -180,7 +232,7 @@
     try {
       accounts = await inv("mail_save_account", { account, secret: null });
       rememberAccount(account.id);
-      wizardOpen = false;
+      closeAccountsModal();
       window.dbvConsole?.log("ok", `Cuenta Outlook guardada: ${account.email}`);
       window.dbvApp?.showToast(`Cuenta ${account.email} lista para usar siempre.`);
       render();
@@ -193,9 +245,8 @@
     const inv = invoke();
     if (!inv) return;
     if (!selectedAccountId) {
-      window.dbvApp?.showToast("Elige o configura primero tu cuenta de envío.", "error");
-      wizardOpen = true;
-      render();
+      window.dbvApp?.showToast(bi("Elige o configura primero tu cuenta de envío.", "Pick or configure your sending account first."), "error");
+      openAccountsModal();
       return;
     }
 
@@ -218,6 +269,8 @@
       ? new Date(deferredInput.value).toISOString()
       : null;
 
+    batchRunning = true;
+    render();
     try {
       lastOutcomes = await inv("run_mail_batch", {
         request: {
@@ -236,10 +289,12 @@
           ? `Lote completado con ${errs} error(es). Revisa la consola.`
           : `Lote completado (${lastOutcomes.length} procesados).`
       );
-      render();
     } catch (err) {
       window.dbvConsole?.log("error", String(err));
       window.dbvApp?.showToast(String(err), "error");
+    } finally {
+      batchRunning = false;
+      render();
     }
   }
 
@@ -275,8 +330,7 @@
     closeBtn.style.marginLeft = "auto";
     closeBtn.textContent = bi("Cerrar", "Close");
     closeBtn.addEventListener("click", () => {
-      wizardOpen = false;
-      render();
+      closeAccountsModal();
     });
     top.append(h, closeBtn);
     card.append(top);
@@ -294,7 +348,7 @@
       btn.append(t, d);
       btn.addEventListener("click", () => {
         wizardProvider = key;
-        render();
+        renderAccountsModal();
       });
       tabs.append(btn);
     }
@@ -313,7 +367,7 @@
       btnDetect.textContent = "Detectar direcciones de mi Outlook";
       btnDetect.addEventListener("click", async () => {
         await detectOutlookAccounts(false);
-        render();
+        renderAccountsModal();
       });
       row.append(btnDetect);
       body.append(row);
@@ -408,7 +462,7 @@
         try {
           accounts = await inv("mail_save_account", { account, secret: cleanSecret });
           rememberAccount(account.id);
-          wizardOpen = false;
+          renderAccountsModal();
           window.dbvConsole?.log("ok", `Cuenta Gmail guardada en el llavero del SO: ${account.email}`);
           window.dbvApp?.showToast("Cuenta Gmail guardada. Puedes pulsar «Probar» para verificarla.");
           render();
@@ -457,7 +511,7 @@
           accounts = await inv("mail_save_account", { account, secret: null });
           rememberAccount(account.id);
           const msg = await inv("mail_oauth_login", { accountId: account.id });
-          wizardOpen = false;
+          renderAccountsModal();
           window.dbvApp?.showToast(msg);
           render();
         } catch (err) {
@@ -527,7 +581,7 @@
           rememberAccount(account.id);
           window.dbvConsole?.log("info", `Abriendo navegador oficial de ${providerName} para autorizar OAuth2 PKCE…`);
           const msg = await inv("mail_oauth_login", { accountId: account.id });
-          wizardOpen = false;
+          renderAccountsModal();
           window.dbvConsole?.log("ok", msg);
           window.dbvApp?.showToast(msg);
           render();
@@ -576,7 +630,7 @@
         try {
           accounts = await inv("mail_save_account", { account, secret: smtpPwd.value || null });
           rememberAccount(account.id);
-          wizardOpen = false;
+          renderAccountsModal();
           window.dbvApp?.showToast("Cuenta SMTP guardada en el llavero del SO.");
           render();
         } catch (err) {
@@ -666,7 +720,7 @@
             secret: pwdIn.value || null,
           });
           rememberAccount(account.id);
-          wizardOpen = false;
+          renderAccountsModal();
           window.dbvConsole?.log("ok", `Cuenta guardada en llavero del SO: ${account.email}`);
           window.dbvApp?.showToast("Cuenta guardada. No tendrás que volver a configurarla.");
           render();
@@ -688,6 +742,7 @@
       const savedList = document.createElement("div");
       savedList.className = "att-list";
       for (const acc of accounts) {
+        const isEditing = editingAccountId === acc.id;
         const row = document.createElement("div");
         row.className = "att-item";
         const info = document.createElement("span");
@@ -695,6 +750,14 @@
         const actions = document.createElement("div");
         actions.style.display = "flex";
         actions.style.gap = "6px";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.textContent = isEditing ? bi("Cancelar", "Cancel") : bi("Editar", "Edit");
+        editBtn.addEventListener("click", () => {
+          editingAccountId = isEditing ? "" : acc.id;
+          renderAccountsModal();
+        });
 
         const delBtn = document.createElement("button");
         delBtn.type = "button";
@@ -706,11 +769,104 @@
           if (selectedAccountId === acc.id) {
             selectedAccountId = accounts[0]?.id || "";
           }
+          if (editingAccountId === acc.id) editingAccountId = "";
+          renderAccountsModal();
           render();
         });
-        actions.append(delBtn);
+        actions.append(editBtn, delBtn);
         row.append(info, actions);
         savedList.append(row);
+
+        if (isEditing) {
+          const editForm = document.createElement("div");
+          editForm.className = "account-form";
+          editForm.style.padding = "10px";
+          editForm.style.border = "1px solid var(--border-color)";
+          editForm.style.borderRadius = "8px";
+          editForm.style.background = "var(--bg-secondary)";
+
+          const edLabel = document.createElement("input");
+          edLabel.type = "text";
+          edLabel.value = acc.label || "";
+          edLabel.placeholder = bi("Nombre visible de la cuenta", "Account display label");
+
+          const edEmail = document.createElement("input");
+          edEmail.type = "text";
+          edEmail.value = acc.email || "";
+          edEmail.placeholder = bi("Dirección de correo", "Email address");
+
+          const isSmtp = acc.kind === "smtp";
+          const isOAuth = acc.kind === "gmail" || acc.kind === "microsoftGraph";
+
+          let edHost = null;
+          let edPort = null;
+          let edPwd = null;
+          let edClientId = null;
+
+          if (isSmtp) {
+            edHost = document.createElement("input");
+            edHost.type = "text";
+            edHost.value = acc.smtpHost || "";
+            edHost.placeholder = bi("Servidor SMTP (ej. smtp.gmail.com)", "SMTP host (e.g. smtp.gmail.com)");
+
+            edPort = document.createElement("input");
+            edPort.type = "number";
+            edPort.value = String(acc.smtpPort || 587);
+            edPort.placeholder = "587";
+
+            edPwd = document.createElement("input");
+            edPwd.type = "password";
+            edPwd.placeholder = bi(
+              "Nueva contraseña / App Password (deja vacío para conservar la actual)",
+              "New password / App Password (leave blank to keep current)"
+            );
+          } else if (isOAuth) {
+            edClientId = document.createElement("input");
+            edClientId.type = "text";
+            edClientId.value = acc.oauthClientId || "";
+            edClientId.placeholder = bi("Client ID OAuth2 (opcional si va integrado)", "OAuth2 Client ID (optional if built-in)");
+          }
+
+          const btnSaveEdit = document.createElement("button");
+          btnSaveEdit.type = "button";
+          btnSaveEdit.className = "btn-primary";
+          btnSaveEdit.textContent = bi("Guardar cambios", "Save changes");
+          btnSaveEdit.addEventListener("click", async () => {
+            const inv = invoke();
+            if (!inv || !edEmail.value.trim()) {
+              window.dbvApp?.showToast(bi("La dirección de correo no puede estar vacía.", "Email cannot be empty."), "error");
+              return;
+            }
+            const cleanPwd = edPwd ? edPwd.value.replace(/\s+/g, "") : "";
+            const updated = Object.assign({}, acc, {
+              label: edLabel.value.trim() || acc.label,
+              email: edEmail.value.trim(),
+              smtpUsername: edEmail.value.trim(),
+              smtpHost: edHost ? edHost.value.trim() : acc.smtpHost,
+              smtpPort: edPort ? Number(edPort.value) || 587 : acc.smtpPort,
+              oauthClientId: edClientId ? edClientId.value.trim() : acc.oauthClientId,
+            });
+            try {
+              accounts = await inv("mail_save_account", {
+                account: updated,
+                secret: cleanPwd ? cleanPwd : null,
+              });
+              editingAccountId = "";
+              window.dbvConsole?.log("ok", `Cuenta actualizada: ${updated.email}`);
+              window.dbvApp?.showToast(bi("Cuenta actualizada correctamente.", "Account updated."));
+              renderAccountsModal();
+              render();
+            } catch (err) {
+              window.dbvApp?.showToast(String(err), "error");
+            }
+          });
+
+          editForm.append(edLabel, edEmail);
+          if (edHost) editForm.append(edHost, edPort, edPwd);
+          if (edClientId) editForm.append(edClientId);
+          editForm.append(btnSaveEdit);
+          savedList.append(editForm);
+        }
       }
       body.append(savedTitle, savedList);
     }
@@ -774,10 +930,16 @@
     });
 
     const activeAcc = getSelectedAccount();
+    const isOAuthAccount = activeAcc && (activeAcc.kind === "gmail" || activeAcc.kind === "microsoftGraph");
+    const hasOAuthClientId = Boolean(
+      activeAcc?.oauthClientId?.trim() ||
+        (activeAcc?.kind === "gmail" && oauthDefaults.hasGoogleClientId) ||
+        (activeAcc?.kind === "microsoftGraph" && oauthDefaults.hasMicrosoftClientId)
+    );
     const btnOAuth = document.createElement("button");
     btnOAuth.type = "button";
     btnOAuth.textContent = bi("Iniciar sesión OAuth2", "Sign in with OAuth2");
-    btnOAuth.className = activeAcc && (activeAcc.kind === "gmail" || activeAcc.kind === "microsoftGraph") ? "" : "hidden";
+    btnOAuth.className = isOAuthAccount && hasOAuthClientId ? "" : "hidden";
     btnOAuth.addEventListener("click", async () => {
       const inv = invoke();
       if (!inv || !selectedAccountId) return;
@@ -795,18 +957,21 @@
     btnManage.type = "button";
     btnManage.className = accounts.length ? "" : "btn-primary";
     btnManage.textContent = accounts.length
-      ? bi("⚙ Configurar / Añadir cuenta", "⚙ Manage / Add account")
-      : bi("+ Configurar cuenta ahora", "+ Set up account now");
-    btnManage.addEventListener("click", () => {
-      wizardOpen = !wizardOpen;
-      render();
-    });
+      ? bi("⚙ Configurar cuentas…", "⚙ Manage accounts…")
+      : bi("+ Configurar cuenta ahora…", "+ Set up account now…");
+    btnManage.addEventListener("click", () => openAccountsModal());
 
-    accBar.append(accLbl, accSelect, btnTestAcc, btnOAuth, btnManage);
+    const btnSendHelp = document.createElement("button");
+    btnSendHelp.type = "button";
+    btnSendHelp.className = "btn-help-inline";
+    btnSendHelp.textContent = bi("? Ayuda envío", "? Sending help");
+    btnSendHelp.addEventListener("click", () => window.dbvHelpDialog?.open?.("send"));
+
+    accBar.append(accLbl, accSelect, btnTestAcc, btnOAuth, btnManage, btnSendHelp);
     accCard.append(accBar);
 
     // Si aún no hay cuenta guardada pero detectamos cuentas de Outlook en Windows, ofrécelas en 1 clic
-    if (!accounts.length && detectedOutlook.length && !wizardOpen) {
+    if (!accounts.length && detectedOutlook.length) {
       const quickBar = document.createElement("div");
       quickBar.className = "view-toolbar";
       quickBar.style.marginTop = "10px";
@@ -827,23 +992,24 @@
     }
 
     rootEl.append(accCard);
-    if (wizardOpen) {
-      rootEl.append(renderAccountWizard());
-    }
 
-    // ─── 2. Modo de envío (2 tarjetas claras) + Velocidad ────────────
+    // ─── 2. Modo de envío (2 tarjetas claras con micro-explicación por proveedor) ─
     const modeGrid = document.createElement("div");
     modeGrid.className = "form-grid-2";
     modeGrid.style.marginTop = "14px";
 
+    const draftHintByKind =
+      activeAcc?.kind === "smtp"
+        ? bi("En cuentas SMTP, guarda archivos .eml locales para revisarlos antes de enviar.", "For SMTP accounts, saves local .eml files so you can review them first.")
+        : bi("Crea los correos en tu carpeta de Borradores sin enviarlos para revisarlos tranquilamente.", "Creates drafts in your Drafts folder without sending so you can review them first.");
+
     const cardDraft = document.createElement("button");
     cardDraft.type = "button";
     cardDraft.className = "mode-choice-card" + (draftsOnly ? " active mode-choice-card--draft" : "");
-    cardDraft.innerHTML = "";
     const dTitle = document.createElement("strong");
     dTitle.textContent = bi("Solo guardar en Borradores (Recomendado)", "Save as Drafts Only (Recommended)");
     const dDesc = document.createElement("span");
-    dDesc.textContent = bi("Crea los correos sin enviarlos para revisarlos tranquilamente antes.", "Creates drafts without sending so you can review them safely first.");
+    dDesc.textContent = draftHintByKind;
     cardDraft.append(dTitle, dDesc);
     cardDraft.addEventListener("click", () => {
       draftsOnly = true;
@@ -856,7 +1022,7 @@
     const lTitle = document.createElement("strong");
     lTitle.textContent = bi("Envío Real a destinatarios", "Live Send to recipients");
     const lDesc = document.createElement("span");
-    lDesc.textContent = bi("Envía los correos respetando la velocidad anti-bloqueo (pide confirmación).", "Sends real emails with anti-spam throttling (asks for confirmation).");
+    lDesc.textContent = bi("Envía los correos respetando las pausas anti-bloqueo (siempre pide confirmación antes).", "Sends real emails with anti-spam pauses (always asks for confirmation first).");
     cardLive.append(lTitle, lDesc);
     cardLive.addEventListener("click", () => {
       draftsOnly = false;
@@ -865,7 +1031,7 @@
     modeGrid.append(cardDraft, cardLive);
     rootEl.append(modeGrid);
 
-    // ─── 3. Velocidad simplificada + Botón principal de ejecución ────
+    // ─── 3. Velocidad simplificada + Botón principal + controles progresivos ─
     const execCard = document.createElement("div");
     execCard.className = "sub-card";
 
@@ -890,7 +1056,21 @@
     addSpeed("uma", bi("Seguro institucional (3–5 s)", "Safe institutional (3–5 s)"), { delayMinSecs: 3, delayMaxSecs: 5, batchPauseEvery: 25, batchPauseSecs: 45, maxRetries: 2 });
     addSpeed("conservative", bi("Conservador (6–10 s)", "Conservative (6–10 s)"), { delayMinSecs: 6, delayMaxSecs: 10, batchPauseEvery: 15, batchPauseSecs: 90, maxRetries: 3 });
     addSpeed("fast", bi("Rápido (1–2 s)", "Fast (1–2 s)"), { delayMinSecs: 1, delayMaxSecs: 2, batchPauseEvery: 50, batchPauseSecs: 20, maxRetries: 2 });
-    speedRow.append(speedLbl, seg);
+
+    const ds = window.dbvDataView?.getDataset?.();
+    const validCount = ds ? ds.rows.filter((r) => r.selected && r.emailValid).length : 0;
+    const etaBadge = document.createElement("span");
+    etaBadge.className = "stats-pill";
+    etaBadge.textContent = validCount > 0
+      ? bi(
+          `${validCount} destinatario(s) · pausa ${throttle.batchPauseSecs}s cada ${throttle.batchPauseEvery} · ${estimateBatchMinutes(validCount)}`,
+          `${validCount} recipient(s) · ${throttle.batchPauseSecs}s pause every ${throttle.batchPauseEvery} · ${estimateBatchMinutes(validCount)}`
+        )
+      : bi(
+          `Pausa de ${throttle.batchPauseSecs}s cada ${throttle.batchPauseEvery} correos`,
+          `${throttle.batchPauseSecs}s pause every ${throttle.batchPauseEvery} emails`
+        );
+    speedRow.append(speedLbl, seg, etaBadge);
 
     const execBar = document.createElement("div");
     execBar.className = "view-toolbar";
@@ -899,57 +1079,68 @@
     const btnRun = document.createElement("button");
     btnRun.type = "button";
     btnRun.className = draftsOnly ? "btn-primary" : "danger";
-    btnRun.textContent = draftsOnly
-      ? bi("Generar Borradores del lote", "Generate Batch Drafts")
-      : bi("Lanzar Envío Real", "Launch Live Send");
+    btnRun.disabled = batchRunning;
+    btnRun.textContent = batchRunning
+      ? bi("Procesando lote…", "Processing batch…")
+      : draftsOnly
+        ? bi("Generar Borradores del lote", "Generate Batch Drafts")
+        : bi("Lanzar Envío Real", "Launch Live Send");
     btnRun.addEventListener("click", () => runBatch(null));
+    execBar.append(btnRun);
 
-    const btnPause = document.createElement("button");
-    btnPause.type = "button";
-    btnPause.textContent = bi("Pausar", "Pause");
-    btnPause.addEventListener("click", () => invoke()?.("batch_control_action", { action: "pause" }));
+    if (batchRunning) {
+      const btnPause = document.createElement("button");
+      btnPause.type = "button";
+      btnPause.textContent = bi("Pausar", "Pause");
+      btnPause.addEventListener("click", () => invoke()?.("batch_control_action", { action: "pause" }));
 
-    const btnResume = document.createElement("button");
-    btnResume.type = "button";
-    btnResume.textContent = bi("Reanudar", "Resume");
-    btnResume.addEventListener("click", () => invoke()?.("batch_control_action", { action: "resume" }));
+      const btnResume = document.createElement("button");
+      btnResume.type = "button";
+      btnResume.textContent = bi("Reanudar", "Resume");
+      btnResume.addEventListener("click", () => invoke()?.("batch_control_action", { action: "resume" }));
 
-    const btnCancel = document.createElement("button");
-    btnCancel.type = "button";
-    btnCancel.textContent = bi("Cancelar", "Cancel");
-    btnCancel.addEventListener("click", () => invoke()?.("batch_control_action", { action: "cancel" }));
+      const btnCancel = document.createElement("button");
+      btnCancel.type = "button";
+      btnCancel.textContent = bi("Cancelar", "Cancel");
+      btnCancel.addEventListener("click", () => invoke()?.("batch_control_action", { action: "cancel" }));
+
+      execBar.append(btnPause, btnResume, btnCancel);
+    }
 
     const failedIds = lastOutcomes.filter((o) => o.status === "error").map((o) => o.rowIndex);
-    const btnRetry = document.createElement("button");
-    btnRetry.type = "button";
-    btnRetry.disabled = failedIds.length === 0;
-    btnRetry.textContent = bi(`Reintentar fallidos (${failedIds.length})`, `Retry failed (${failedIds.length})`);
-    btnRetry.addEventListener("click", () => runBatch(failedIds));
+    if (!batchRunning && failedIds.length > 0) {
+      const btnRetry = document.createElement("button");
+      btnRetry.type = "button";
+      btnRetry.className = "btn-secondary";
+      btnRetry.textContent = bi(`Reintentar fallidos (${failedIds.length})`, `Retry failed (${failedIds.length})`);
+      btnRetry.addEventListener("click", () => runBatch(failedIds));
+      execBar.append(btnRetry);
+    }
 
-    const btnCsv = document.createElement("button");
-    btnCsv.type = "button";
-    btnCsv.disabled = lastOutcomes.length === 0;
-    btnCsv.textContent = bi("Exportar CSV", "Export CSV");
-    btnCsv.addEventListener("click", () => exportReport("csv"));
+    if (!batchRunning && lastOutcomes.length > 0) {
+      const btnCsv = document.createElement("button");
+      btnCsv.type = "button";
+      btnCsv.textContent = bi("Exportar informe CSV", "Export CSV report");
+      btnCsv.addEventListener("click", () => exportReport("csv"));
 
-    const btnJson = document.createElement("button");
-    btnJson.type = "button";
-    btnJson.disabled = lastOutcomes.length === 0;
-    btnJson.textContent = bi("Exportar JSON", "Export JSON");
-    btnJson.addEventListener("click", () => exportReport("json"));
+      const btnJson = document.createElement("button");
+      btnJson.type = "button";
+      btnJson.textContent = bi("Exportar informe JSON", "Export JSON report");
+      btnJson.addEventListener("click", () => exportReport("json"));
+      execBar.append(btnCsv, btnJson);
+    }
 
-    execBar.append(btnRun, btnPause, btnResume, btnCancel, btnRetry, btnCsv, btnJson);
     execCard.append(speedRow, execBar);
     rootEl.append(execCard);
 
-    // ─── 4. Opciones avanzadas en acordeón (números finos, diferido, MCP) ─
+    // ─── 4. Opciones avanzadas de envío (solo throttling manual y envío diferido) ─
     const advDetails = document.createElement("details");
     advDetails.className = "sub-card";
     const advSummary = document.createElement("summary");
     advSummary.className = "details-summary";
     advSummary.textContent = bi(
-      "Opciones avanzadas: ajuste manual de velocidad, envío diferido y servidor MCP",
-      "Advanced options: custom throttling, deferred send, and MCP server"
+      "Opciones avanzadas de envío: ajuste manual de tiempos y envío diferido",
+      "Advanced sending options: custom delays and deferred send"
     );
     advDetails.append(advSummary);
 
@@ -978,35 +1169,24 @@
 
     const defRow = document.createElement("div");
     defRow.className = "view-toolbar";
+    defRow.style.marginTop = "10px";
+    defRow.style.marginBottom = "0";
+    const supportsDeferred = activeAcc && (activeAcc.kind === "microsoftGraph" || activeAcc.kind === "outlookCom");
     const defLbl = document.createElement("label");
     defLbl.className = "inline-field";
-    defLbl.textContent = bi("Envío diferido (Graph / Outlook): ", "Deferred send (Graph / Outlook): ");
+    defLbl.textContent = bi("Envío diferido (fecha/hora): ", "Deferred send (date/time): ");
     const defIn = document.createElement("input");
     defIn.id = "send-deferred-at";
     defIn.type = "datetime-local";
+    defIn.disabled = !supportsDeferred;
     defLbl.append(defIn);
 
-    const mcpStatus = document.createElement("span");
-    mcpStatus.className = mcpPort ? "pill-ok" : "stats-pill";
-    mcpStatus.textContent = mcpPort ? `MCP HTTP: 127.0.0.1:${mcpPort}` : bi("MCP HTTP detenido", "MCP HTTP stopped");
-    const btnMcp = document.createElement("button");
-    btnMcp.type = "button";
-    btnMcp.textContent = mcpPort ? bi("Detener MCP", "Stop MCP") : bi("Activar MCP HTTP (3847)", "Start MCP HTTP (3847)");
-    btnMcp.addEventListener("click", async () => {
-      const inv = invoke();
-      if (!inv) return;
-      try {
-        mcpPort = await inv("mcp_toggle_http_server", { enable: !mcpPort, port: 3847 });
-        window.dbvConsole?.log(
-          "info",
-          mcpPort ? `Servidor MCP HTTP activo en http://127.0.0.1:${mcpPort}/mcp` : "Servidor MCP detenido."
-        );
-        render();
-      } catch (err) {
-        window.dbvApp?.showToast(String(err), "error");
-      }
-    });
-    defRow.append(defLbl, mcpStatus, btnMcp);
+    const defNote = document.createElement("span");
+    defNote.className = "muted-hint";
+    defNote.textContent = supportsDeferred
+      ? bi("Soportado por tu cuenta Microsoft 365 / Outlook.", "Supported by your Microsoft 365 / Outlook account.")
+      : bi("Disponible solo para cuentas Microsoft 365 (Graph) u Outlook clásico.", "Available only for Microsoft 365 (Graph) or classic Outlook accounts.");
+    defRow.append(defLbl, defNote);
 
     advDetails.append(thrInputs, defRow);
     rootEl.append(advDetails);
@@ -1014,10 +1194,28 @@
 
   async function init() {
     rootEl = document.querySelector("#send-view-root");
-    document.addEventListener("dbv-lang-changed", () => render());
+    document.querySelector("#accounts-close")?.addEventListener("click", closeAccountsModal);
+    document.querySelector("#accounts-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "accounts-modal") closeAccountsModal();
+    });
+    document.addEventListener("dbv-lang-changed", () => {
+      render();
+      if (!document.querySelector("#accounts-modal")?.classList.contains("hidden")) {
+        renderAccountsModal();
+      }
+    });
     await loadAccounts();
     render();
   }
 
-  window.dbvSendView = { init, getThrottle, getSelectedAccount, isDraftsOnly, render };
+  window.dbvSendView = {
+    init,
+    getThrottle,
+    getSelectedAccount,
+    isDraftsOnly,
+    render,
+    openAccountsModal,
+    closeAccountsModal,
+    toggleMcpServer,
+  };
 })();

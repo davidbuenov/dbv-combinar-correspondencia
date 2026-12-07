@@ -50,11 +50,26 @@
 - [ ] *(Recordatorio para cualquier otro equipo de desarrollo)* Configurar la variable de entorno de usuario `DBV_MICROSOFT_OAUTH_CLIENT_ID` con el valor guardado en **KeePass** (ver `docs/OAUTH_SETUP.md` §3).
 - [ ] Publicación en Microsoft Store / Publisher Verification (MPN ID en Partner Center) — ver `dbv-specs-ops/docs/MARKETPLACE_PUBLISHING.md`.
 
-## Próxima Versión (Backlog — `v3.1.0`)
-> **Créditos / Colaborador `v3.1.0`:** **Ignacio Ferro Picón** (feedback técnico sobre control de páginas y validación estricta de campos en plantillas Typst).
+## Evolución `v3.1.0` (Planificado en `/plan`)
+> **Créditos / Colaborador `v3.1.0` (solo CHANGELOG y README, nunca en Acerca de):** **Ignacio Ferro Picón** (control de páginas PDF y validación estricta de campos en plantillas Typst).
 
-- [ ] **Comprobación de número de páginas por PDF en Preflight (Paso 4) y generación por lotes (Paso 2):** usar `lopdf` (`doc.get_pages().len()`) para contar las páginas de cada PDF generado/adjuntado (tanto Typst como Word `.docx`→PDF) y avisar de cualquier destinatario cuyo PDF se salga del número esperado o de la moda del lote (p. ej., un nombre o dirección largos que empujan la firma a una segunda página). *(Sugerido por Ignacio Ferro Picón)*.
-- [ ] **Validación estricta de claves faltantes en plantillas Typst (`panic()` en modo lote):** sustituir el fallback `#let campo(k) = row.at(k, default: "[" + k + "]")` en las plantillas starter (`src-tauri/src/domain/typst_engine.rs`), ejemplo `ejemplos/curso-demo/` y manual Typst por detección de `"data" in sys.inputs`: mantener `"[" + k + "]"` al diseñar sin datos, pero llamar a `panic("Missing column: " + k)` cuando se compila con datos reales y falta la columna, evitando que salgan PDFs con `[Nombre]` tras renombrar una columna en Excel. *(Sugerido por Ignacio Ferro Picón)*.
+- [x] **V7 — Backend Rust: Conteo de páginas PDF y Typst estricto/modular** (`REQ-14`, `REQ-15`)
+  - [x] V7.1 `count_pdf_pages` + `detect_page_count_anomalies` en `domain/pdf_ops.rs` y exposición en `run_preflight` / `preview_recipient` / `TypstBatchItem`.
+  - [x] V7.2 `inject_strict_preamble_if_needed` en `domain/typst_engine.rs` (solución híbrida con `panic()`), limpieza de `starter_templates()` y comando `open_path_in_os`.
+  - [x] V7.3 Ejemplo modular `ejemplos/diploma-modular/` (`diploma.typ` + `style.typ` + `dbv.typ`).
+- [x] **V8 — Paso 2: Herramientas PDF en 3 pestañas, Prueba fila #1 y Feedback inmediato** (`REQ-15`, `REQ-16`)
+  - [x] V8.1 Reorganizar Herramientas PDF en 3 pestañas (Dividir, Cifrar con botones `Carpeta…`, AutoFirma 2 fases) con etiquetas, mini-guía y herencia de carpeta.
+  - [x] V8.2 Botón «Probar con fila #1», progreso/resumen inline con botón «Abrir carpeta», banner de carpeta externa `--root` y deduplicación en `addPatternRule`.
+- [x] **V9 — Paso 1 (5 Proyectos Recientes) y Paso 3 (Adjuntos Claros + Anti-Olvido)** (`REQ-17`, `REQ-19`)
+  - [x] V9.1 Historial de 5 proyectos recientes en Paso 1 (`localStorage`, abrir y `✕`) y retirada de botones de proyecto del Paso 3.
+  - [x] V9.2 Separación visual *Adjuntos activos (N)* vs *Añadir adjuntos* en Paso 3 + aviso anti-olvido inline y al pasar al Paso 4.
+- [x] **V10 — Menús Limpios, Modal de Cuentas de Correo, Paso 5 Simplificado y Paso 4 Páginas** (`REQ-14`, `REQ-18`)
+  - [x] V10.1 Menú `Herramientas` con herramientas reales + MCP (sin los 5 pasos) y botón `?` de Ayuda en cabecera.
+  - [x] V10.2 Modal dedicado `#accounts-modal` desde `Preferencias → Cuentas de correo…` y Paso 5 simplificado (controles progresivos, estimación de tiempo, micro-explicaciones).
+  - [x] V10.3 Mostrar páginas por PDF y aviso de desviación en Paso 4 (`previewView.js`).
+- [x] **V11 — Ayuda Integrada, Estilos, Tests (`/test`) y Revisión (`/code-simplify`)** (`REQ-20`, `REQ-14..19`)
+  - [x] V11.1 Modal `#help-modal` (`src/views/helpDialog.js`) bilingüe ES/EN con pestañas por paso/herramienta/guía Typst + enlaces contextuales `?`.
+  - [x] V11.2 Tests `cargo test` y `vitest` trazados `@spec REQ-14..20` + `dbv-lint.py --changed`.
 
 ## Deuda Técnica
 *Mejoras detectadas fuera del foco de la tarea actual, para abordarlas después.*
@@ -66,8 +81,8 @@
 ## 🔄 Context Snapshot / Snapshot de Contexto
 
 > **Last update / Última actualización:** 2026-12-07
-> **Exact point / Punto exacto:** Release **`v3.0.1`** publicada (solo actualización macOS/Homebrew; **NO subir a Microsoft Store**). Cambios aplicados, verificados en macOS y Windows (`cargo check` OK, `vitest` `tests/nativeMenu.test.js` 3/3 OK):
-> 1. Menús nativos de macOS en la barra del sistema (`src-tauri/src/native_menu.rs`, `src-tauri/src/macos_menu.rs`, `src/nativeMenu.js`, `body.native-menus .header-menu { display: none !important; }` en `src/styles.css`, `Ajustes… ⌘,`).
-> 2. Instrucciones `xattr -cr "/Applications/DBV Combinar Correspondencia.app"` en `README.md`, `README.en.md`, `docs/index.html` y `docs/en/index.html`.
-> 3. Versión `3.0.1` sincronizada en todos los manifiestos, `CHANGELOG.md`, `CHANGELOG.en.md`, `dbv-specs-ops/CHANGELOG.md` y `walkthrough.md`.
-> **Next step / Próximo paso:** Revisar y planificar la evolución **`v3.1.0`** con las mejoras propuestas por **Ignacio Ferro Picón** (control de número de páginas por PDF en Preflight y validación estricta de claves faltantes en plantillas Typst).
+> **Exact point / Punto exacto:** Release **`v3.1.0`** completada y etiquetada (`REQ-14`..`REQ-20` verificados: Vitest 200/200 OK, Rust `domain::` 25/25 + `mail::` 4/4 + `mcp::` 1/1 + `native_menu::` 2/2 OK, Clippy 0 warnings en código `v3.1.0`, `dbv-lint.py --changed` 0 errores).
+> - Conteo de páginas PDF (`lopdf`) en Preflight y Paso 2 *(Ignacio Ferro Picón)*.
+> - Typst modular (`style.typ` + `dbv.typ`) con inyección silenciosa estricta (`panic()`), ejemplo `ejemplos/diploma-modular/`, plantilla Word `ejemplos/curso-demo/plantilla-certificado.docx`, botón «Editar en DBV Typst Editor» y vista previa SVG con ventana nativa desacoplada (`typst-preview.html`) y control bidireccional `◀ ▶` / `🔄`.
+> - Herramientas PDF en 3 pestañas, validación multiplataforma única de nombres de fichero (`filenameGuard.js` + `sanitize_filename`), botón ««ABC» Vista previa de resultados» en Paso 3, adjuntos clicables en Paso 4, menús limpios (`Cerrar proyecto`, `Salir`), 5 proyectos recientes, modal editable de Cuentas de correo y Ayuda integrada bilingüe (`?` / `F1`).
+> **Next step / Próximo paso:** Ejecutar `git push origin main --tags` y verificar los workflows de Release en GitHub Actions (Windows, macOS + Homebrew Cask, Linux y GitHub Pages).

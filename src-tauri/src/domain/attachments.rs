@@ -5,13 +5,14 @@
 // Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
 // =============================================================================
 //
-// @spec REQ-03
+// @spec REQ-03, REQ-14
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use super::pdf_ops::count_pdf_pages;
 use super::template::render_template;
 
 /// Regla de adjunto personalizado por destinatario (@spec REQ-03).
@@ -39,7 +40,7 @@ pub struct AttachmentConfig {
     pub rules: Vec<AttachmentRule>,
 }
 
-/// Adjunto concreto resuelto para una fila (@spec REQ-03).
+/// Adjunto concreto resuelto para una fila (@spec REQ-03, REQ-14).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ResolvedAttachment {
@@ -49,6 +50,8 @@ pub struct ResolvedAttachment {
     pub size_bytes: u64,
     pub source: String,
     pub error: Option<String>,
+    #[serde(default)]
+    pub page_count: Option<usize>,
 }
 
 fn inspect_file(path: &Path, source: &str) -> ResolvedAttachment {
@@ -61,6 +64,7 @@ fn inspect_file(path: &Path, source: &str) -> ResolvedAttachment {
         Ok(_) => (false, 0, Some("la ruta no es un archivo regular".to_string())),
         Err(_) => (false, 0, Some("archivo no encontrado".to_string())),
     };
+    let page_count = if exists { count_pdf_pages(path) } else { None };
     ResolvedAttachment {
         path: path.to_string_lossy().into_owned(),
         filename,
@@ -68,6 +72,7 @@ fn inspect_file(path: &Path, source: &str) -> ResolvedAttachment {
         size_bytes,
         source: source.to_string(),
         error,
+        page_count,
     }
 }
 
@@ -145,6 +150,7 @@ pub fn resolve_attachments_for_row(
                         size_bytes: 0,
                         source: format!("pattern:{pattern}"),
                         error: Some("campo sin resolver en el patrón".to_string()),
+                        page_count: None,
                     });
                     continue;
                 }
@@ -163,6 +169,7 @@ pub fn resolve_attachments_for_row(
                             size_bytes: 0,
                             source: format!("pattern:{pattern}"),
                             error: Some(err),
+                            page_count: None,
                         });
                     }
                 }
@@ -177,7 +184,7 @@ pub fn resolve_attachments_for_row(
 mod tests {
     use super::*;
 
-    /// @spec REQ-03
+    /// @spec REQ-03, REQ-14
     #[test]
     fn resolves_common_and_pattern_attachments_like_dabuva_example() {
         let dir = tempfile::tempdir().unwrap();
@@ -212,7 +219,7 @@ mod tests {
         assert!(resolved.iter().any(|a| a.filename == "dabuva-viaje.pdf"));
     }
 
-    /// @spec REQ-03
+    /// @spec REQ-03, REQ-14
     #[test]
     fn blocks_path_traversal_in_pattern_rules() {
         let dir = tempfile::tempdir().unwrap();
@@ -232,7 +239,7 @@ mod tests {
         assert!(resolved[0].error.as_deref().unwrap_or("").contains("salir"));
     }
 
-    /// @spec REQ-03
+    /// @spec REQ-03, REQ-14
     #[test]
     fn deserializes_camel_case_attachment_rules_from_frontend() {
         let json = r#"{

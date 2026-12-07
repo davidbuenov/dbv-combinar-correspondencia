@@ -10,12 +10,22 @@
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
+use serde::Serialize;
 use tokio::sync::oneshot;
 
 use crate::domain::project::MailMergeProject;
 use crate::domain::spreadsheet::DataSet;
 use crate::mail::accounts::MailSecrets;
 use crate::mail::DeliveryOutcome;
+
+/// Estado compartido de la ventana nativa desacoplada de vista previa Typst (@spec REQ-15).
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TypstPreviewPayload {
+    pub pages: Vec<String>,
+    pub row_offset: usize,
+    pub total_rows: usize,
+}
 
 /// Control de ejecución en vivo para pausar o cancelar un lote (@spec REQ-09, RNF-03).
 #[derive(Default)]
@@ -41,4 +51,5 @@ pub struct AppState {
     pub batch_control: Arc<BatchControl>,
     pub last_report: Mutex<Vec<DeliveryOutcome>>,
     pub mcp_http: Mutex<McpServerSlot>,
+    pub preview_svg: Mutex<TypstPreviewPayload>,
 }

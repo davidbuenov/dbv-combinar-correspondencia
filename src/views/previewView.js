@@ -5,7 +5,7 @@
 // Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
 // =============================================================================
 //
-// @spec REQ-10, RNF-02
+// @spec REQ-10, REQ-14, RNF-02
 
 (function () {
   const invoke = () => window.__TAURI__?.core?.invoke;
@@ -88,6 +88,7 @@
         [bi("Listos", "Ready"), String(preflight.validRecipients), "ok"],
         [bi("Emails inválidos", "Invalid emails"), String(preflight.invalidEmails), preflight.invalidEmails > 0 ? "err" : ""],
         [bi("Adjuntos faltantes", "Missing attachments"), String(preflight.rowsWithMissingAttachments), preflight.rowsWithMissingAttachments > 0 ? "warn" : ""],
+        [bi("Páginas PDF ≠ moda", "PDF page anomalies"), String(preflight.pageCountAnomalies || 0), (preflight.pageCountAnomalies || 0) > 0 ? "warn" : ""],
         [bi("Duración est.", "Est. duration"), formatDuration(preflight.estimatedSeconds), ""],
       ];
       for (const [label, value, tone] of metrics) {
@@ -264,12 +265,44 @@
         for (const att of preview.attachments) {
           const row = document.createElement("div");
           row.className = "att-item";
+          const badges = document.createElement("div");
+          badges.className = "att-badges";
+          if (att.exists && Number.isInteger(att.pageCount)) {
+            const isAnomaly =
+              att.source !== "common" &&
+              Number.isInteger(preflight.expectedPdfPages) &&
+              att.pageCount !== preflight.expectedPdfPages;
+            const pageBadge = document.createElement("span");
+            pageBadge.className = isAnomaly ? "pill-warn" : "stats-pill";
+            pageBadge.textContent = bi(
+              `${att.pageCount} pág.${isAnomaly ? ` (esperado: ${preflight.expectedPdfPages})` : ""}`,
+              `${att.pageCount} pg.${isAnomaly ? ` (expected: ${preflight.expectedPdfPages})` : ""}`
+            );
+            badges.append(pageBadge);
+          }
           const badge = document.createElement("span");
           badge.className = att.exists ? "pill-ok" : "pill-err";
           badge.textContent = att.exists ? formatBytes(att.sizeBytes) : (att.error || bi("Faltante", "Missing"));
-          const name = document.createElement("span");
-          name.textContent = `📎 ${att.filename}`;
-          row.append(name, badge);
+          badges.append(badge);
+          let nameEl;
+          if (att.exists && att.path) {
+            nameEl = document.createElement("button");
+            nameEl.type = "button";
+            nameEl.className = "att-open-link";
+            nameEl.textContent = `📎 ${att.filename}`;
+            nameEl.title = bi(`Abrir «${att.filename}» con la aplicación del sistema`, `Open «${att.filename}» with system app`);
+            nameEl.addEventListener("click", async () => {
+              try {
+                await inv("open_path_in_os", { path: att.path });
+              } catch (err) {
+                window.dbvApp?.showToast(String(err), "error");
+              }
+            });
+          } else {
+            nameEl = document.createElement("span");
+            nameEl.textContent = `📎 ${att.filename}`;
+          }
+          row.append(nameEl, badges);
           attBox.append(row);
         }
       }

@@ -20,6 +20,7 @@ use regex::Regex;
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
 
+use super::pdf_ops::count_pdf_pages;
 use super::template::render_template;
 use super::typst_engine::{sanitize_filename, TypstBatchItem};
 
@@ -269,12 +270,14 @@ pub fn merge_docx_batch(
                     output_path: pdf_out.to_string_lossy().into_owned(),
                     ok: true,
                     error: None,
+                    page_count: count_pdf_pages(&pdf_out),
                 }),
                 Err(err) => results.push(TypstBatchItem {
                     row_index: *row_index,
                     output_path: docx_out.to_string_lossy().into_owned(),
                     ok: false,
                     error: Some(err),
+                    page_count: None,
                 }),
             },
             Ok(()) => results.push(TypstBatchItem {
@@ -282,12 +285,14 @@ pub fn merge_docx_batch(
                 output_path: docx_out.to_string_lossy().into_owned(),
                 ok: true,
                 error: None,
+                page_count: None,
             }),
             Err(err) => results.push(TypstBatchItem {
                 row_index: *row_index,
                 output_path: docx_out.to_string_lossy().into_owned(),
                 ok: false,
                 error: Some(err),
+                page_count: None,
             }),
         }
     }

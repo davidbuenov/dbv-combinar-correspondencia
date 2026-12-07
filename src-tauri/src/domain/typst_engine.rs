@@ -5,7 +5,7 @@
 // Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
 // =============================================================================
 //
-// @spec REQ-04
+// @spec REQ-04, REQ-14, REQ-15
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -13,7 +13,45 @@ use std::process::Command;
 
 use serde::{Deserialize, Serialize};
 
+use super::pdf_ops::count_pdf_pages;
 use super::template::render_template;
+
+/// Preámbulo Typst inyectado silenciosamente en modo lote estricto (@spec REQ-15).
+/// Cuando la app pasa `--input data=<json>`, una clave faltante dispara `panic(...)`
+/// para impedir que salgan PDFs con `[Nombre]` tras renombrar una columna del Excel.
+const STRICT_TYPST_PREAMBLE: &str = r#"#let __dbv_has_data = "data" in sys.inputs
+#let row = if __dbv_has_data { json(bytes(sys.inputs.data)) } else { (:) }
+#let campo(k) = if __dbv_has_data {
+  if k in row { row.at(k) } else { panic("Missing column in data: " + k) }
+} else {
+  "[" + k + "]"
+}
+"#;
+
+/// Inyecta el preámbulo estricto `row`/`campo(k)` si la plantilla no lee `sys.inputs` ni define/importa `campo` (@spec REQ-15).
+pub fn inject_strict_preamble_if_needed(source: &str) -> String {
+    let mut has_custom_binding = false;
+    for line in source.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("//") {
+            continue;
+        }
+        if trimmed.contains("sys.inputs")
+            || trimmed.contains("#let campo")
+            || trimmed.contains("let campo(")
+            || (trimmed.contains("#import") && trimmed.contains("campo"))
+        {
+            has_custom_binding = true;
+            break;
+        }
+    }
+    let result = if has_custom_binding {
+        source.to_string()
+    } else {
+        format!("{STRICT_TYPST_PREAMBLE}\n{source}")
+    };
+    result
+}
 
 /// Plantilla Typst inicial incluida en la aplicación (@spec REQ-04).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,7 +73,7 @@ pub struct TypstStatus {
     pub message: String,
 }
 
-/// Resultado de compilar un lote de documentos Typst (@spec REQ-04).
+/// Resultado de compilar un lote de documentos Typst (@spec REQ-04, REQ-14).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TypstBatchItem {
@@ -43,20 +81,18 @@ pub struct TypstBatchItem {
     pub output_path: String,
     pub ok: bool,
     pub error: Option<String>,
+    #[serde(default)]
+    pub page_count: Option<usize>,
 }
 
-/// Devuelve plantillas `.typ` de partida listas para usar con `sys.inputs.data` (@spec REQ-04).
+/// Devuelve plantillas `.typ` de partida limpias; `row` y `campo(k)` se inyectan silenciosamente al compilar (@spec REQ-04, REQ-15).
 pub fn starter_templates() -> Vec<TypstStarterTemplate> {
     vec![
         TypstStarterTemplate {
             id: "notas".to_string(),
             name: "Informe de calificaciones".to_string(),
-            description: "Notificación individual de nota con datos de sys.inputs.data".to_string(),
-            source: r#"#import "@preview/": *
-#let row = json(bytes(sys.inputs.at("data", default: "{}")))
-#let campo(k) = row.at(k, default: "[" + k + "]")
-
-#set page(paper: "a4", margin: 2.2cm)
+            description: "Notificación individual de nota (campos inyectados automáticamente)".to_string(),
+            source: r#"#set page(paper: "a4", margin: 2.2cm)
 #set text(font: "New Computer Modern", size: 11pt, lang: "es")
 
 = Informe de Calificación
@@ -75,16 +111,13 @@ Le comunicamos el resultado obtenido en la evaluación correspondiente. Si desea
 Atentamente, \
 *Equipo Docente*
 "#
-            .replace("#import \"@preview/\": *\n", ""),
+            .to_string(),
         },
         TypstStarterTemplate {
             id: "certificado".to_string(),
             name: "Certificado de asistencia".to_string(),
             description: "Certificado formal en formato apaisado".to_string(),
-            source: r#"#let row = json(bytes(sys.inputs.at("data", default: "{}")))
-#let campo(k) = row.at(k, default: "[" + k + "]")
-
-#set page(paper: "a4", flipped: true, margin: 2.5cm)
+            source: r#"#set page(paper: "a4", flipped: true, margin: 2.5cm)
 #set text(size: 13pt, lang: "es")
 
 #align(center)[
@@ -103,10 +136,7 @@ Atentamente, \
             id: "carta".to_string(),
             name: "Carta formal personalizada".to_string(),
             description: "Carta estándar A4 con cabecera y despedida".to_string(),
-            source: r#"#let row = json(bytes(sys.inputs.at("data", default: "{}")))
-#let campo(k) = row.at(k, default: "[" + k + "]")
-
-#set page(paper: "a4", margin: 2.5cm)
+            source: r#"#set page(paper: "a4", margin: 2.5cm)
 #set text(size: 11pt, lang: "es")
 
 Estimado/a *#campo("Nombre")*:
@@ -119,6 +149,197 @@ Un cordial saludo, \
             .to_string(),
         },
     ]
+}
+
+/// Busca una instalación local de `DBV Typst Editor` en las rutas estándar del SO (@spec REQ-15).
+pub fn find_dbv_typst_editor() -> Option<PathBuf> {
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    #[cfg(windows)]
+    {
+        if let Ok(local_app) = std::env::var("LOCALAPPDATA") {
+            let base = PathBuf::from(&local_app);
+            // Microsoft Store (MSIX AppExecutionAlias)
+            candidates.push(base.join("Microsoft").join("WindowsApps").join("dbv-typst-editor.exe"));
+            // Instalador NSIS por usuario
+            candidates.push(base.join("DBV Typst Editor").join("dbv-typst-editor.exe"));
+            candidates.push(base.join("DBV Typst Editor").join("DBV Typst Editor.exe"));
+            candidates.push(base.join("Programs").join("DBV Typst Editor").join("dbv-typst-editor.exe"));
+            candidates.push(base.join("Programs").join("DBV Typst Editor").join("DBV Typst Editor.exe"));
+        }
+        if let Ok(pf) = std::env::var("ProgramFiles") {
+            let base = PathBuf::from(&pf).join("DBV Typst Editor");
+            candidates.push(base.join("dbv-typst-editor.exe"));
+            candidates.push(base.join("DBV Typst Editor.exe"));
+        }
+        if let Ok(pf86) = std::env::var("ProgramFiles(x86)") {
+            let base = PathBuf::from(&pf86).join("DBV Typst Editor");
+            candidates.push(base.join("dbv-typst-editor.exe"));
+            candidates.push(base.join("DBV Typst Editor.exe"));
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        candidates.push(PathBuf::from("/Applications/DBV Typst Editor.app"));
+        if let Ok(home) = std::env::var("HOME") {
+            candidates.push(PathBuf::from(home).join("Applications/DBV Typst Editor.app"));
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        candidates.push(PathBuf::from("/usr/bin/dbv-typst-editor"));
+        candidates.push(PathBuf::from("/usr/local/bin/dbv-typst-editor"));
+        if let Ok(home) = std::env::var("HOME") {
+            candidates.push(PathBuf::from(home).join(".local/bin/dbv-typst-editor"));
+        }
+    }
+    candidates.into_iter().find(|p| p.exists())
+}
+
+/// Genera `dbv.typ` junto a la plantilla y añade `#import "dbv.typ": campo` si hace falta,
+/// para que `DBV Typst Editor` compile sin errores rojos y muestre datos reales de muestra (@spec REQ-15).
+pub fn prepare_typst_for_external_editor(
+    typ_file: &Path,
+    source: &str,
+    sample_row: Option<&HashMap<String, String>>,
+) -> Result<String, String> {
+    let parent = typ_file
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .ok_or_else(|| "la plantilla no tiene carpeta contenedora válida".to_string())?;
+    std::fs::create_dir_all(parent)
+        .map_err(|e| format!("no se pudo crear la carpeta de la plantilla: {e}"))?;
+
+    let sample_json = match sample_row {
+        Some(row) => serde_json::to_string(row).unwrap_or_else(|_| "{}".to_string()),
+        None => "{}".to_string(),
+    };
+    let escaped_json = sample_json.replace('\\', "\\\\").replace('"', "\\\"");
+    let dbv_helper = format!(
+        "// Generado automáticamente por DBV Combinar Correspondencia (no editar a mano)\n\
+         // En DBV Typst Editor muestra los datos de muestra de la fila #1;\n\
+         // al generar el lote usa --input data=<json> en modo estricto (panic si falta una columna).\n\
+         #let __dbv_has_data = \"data\" in sys.inputs\n\
+         #let __dbv_sample = json(bytes(\"{escaped_json}\"))\n\
+         #let row = if __dbv_has_data {{ json(bytes(sys.inputs.data)) }} else {{ __dbv_sample }}\n\
+         #let campo(k) = if __dbv_has_data {{\n\
+           if k in row {{ row.at(k) }} else {{ panic(\"Missing column in data: \" + k) }}\n\
+         }} else {{\n\
+           row.at(k, default: \"[\" + k + \"]\")\n\
+         }}\n"
+    );
+    std::fs::write(parent.join("dbv.typ"), dbv_helper)
+        .map_err(|e| format!("no se pudo escribir dbv.typ: {e}"))?;
+
+    let needs_import = !source.lines().any(|line| {
+        let t = line.trim();
+        !t.starts_with("//")
+            && (t.contains("sys.inputs")
+                || t.contains("#let campo")
+                || t.contains("let campo(")
+                || (t.contains("#import") && t.contains("campo")))
+    });
+
+    let updated = if needs_import {
+        format!("#import \"dbv.typ\": campo\n\n{source}")
+    } else {
+        source.to_string()
+    };
+    std::fs::write(typ_file, &updated)
+        .map_err(|e| format!("no se pudo guardar la plantilla .typ: {e}"))?;
+    Ok(updated)
+}
+
+/// Abre un archivo `.typ` en `DBV Typst Editor` si está instalado; devuelve `Ok(false)` si no está instalado (@spec REQ-15).
+pub fn launch_in_dbv_typst_editor(typ_file: &Path) -> Result<bool, String> {
+    if !typ_file.exists() {
+        return Err(format!("la plantilla «{}» no existe en disco", typ_file.display()));
+    }
+    let Some(editor_path) = find_dbv_typst_editor() else {
+        return Ok(false);
+    };
+
+    #[cfg(target_os = "macos")]
+    let spawn_res = Command::new("open")
+        .arg("-a")
+        .arg(&editor_path)
+        .arg(typ_file)
+        .spawn();
+
+    #[cfg(not(target_os = "macos"))]
+    let spawn_res = Command::new(&editor_path).arg(typ_file).spawn();
+
+    spawn_res.map_err(|e| format!("no se pudo abrir DBV Typst Editor: {e}"))?;
+    Ok(true)
+}
+
+/// Compila una plantilla Typst a páginas SVG en memoria (para vista previa ligera en Paso 2) (@spec REQ-15).
+pub fn compile_row_to_svg_pages(
+    binary: &Path,
+    template_source: &str,
+    row_values: Option<&HashMap<String, String>>,
+    work_dir: &Path,
+    template_root: Option<&Path>,
+) -> Result<Vec<String>, String> {
+    if template_source.trim().is_empty() {
+        return Err("la plantilla Typst está vacía".to_string());
+    }
+    let effective_dir = template_root
+        .filter(|p| p.is_dir())
+        .unwrap_or(work_dir);
+    std::fs::create_dir_all(effective_dir)
+        .map_err(|e| format!("no se pudo crear la carpeta temporal de Typst: {e}"))?;
+
+    let svg_dir = work_dir.join("svg-preview");
+    let _ = std::fs::remove_dir_all(&svg_dir);
+    std::fs::create_dir_all(&svg_dir)
+        .map_err(|e| format!("no se pudo crear la carpeta temporal SVG: {e}"))?;
+
+    let tpl_path = effective_dir.join(".dbv-mailmerge-preview-tmp.typ");
+    let effective_source = inject_strict_preamble_if_needed(template_source);
+    std::fs::write(&tpl_path, effective_source)
+        .map_err(|e| format!("no se pudo escribir la plantilla temporal: {e}"))?;
+
+    let out_pattern = svg_dir.join("page-{0p}.svg");
+    let mut cmd = Command::new(binary);
+    cmd.arg("compile").arg("--format").arg("svg");
+    if let Some(root) = template_root.filter(|p| p.is_dir()) {
+        cmd.arg("--root").arg(root);
+    }
+    if let Some(values) = row_values {
+        let json_data = serde_json::to_string(values)
+            .map_err(|e| format!("no se pudo serializar la fila para Typst: {e}"))?;
+        cmd.arg("--input").arg(format!("data={json_data}"));
+    }
+    let output = cmd
+        .arg(&tpl_path)
+        .arg(&out_pattern)
+        .output()
+        .map_err(|e| format!("no se pudo ejecutar typst: {e}"));
+
+    let _ = std::fs::remove_file(&tpl_path);
+    let output = output?;
+
+    if !output.status.success() {
+        let _ = std::fs::remove_dir_all(&svg_dir);
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!("error de compilación Typst: {stderr}"));
+    }
+
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&svg_dir)
+        .map_err(|e| format!("no se pudo leer los SVG generados: {e}"))?
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("svg"))
+        .collect();
+    files.sort();
+
+    let mut pages = Vec::with_capacity(files.len());
+    for file in files {
+        if let Ok(svg) = std::fs::read_to_string(&file) {
+            pages.push(svg);
+        }
+    }
+    let _ = std::fs::remove_dir_all(&svg_dir);
+    Ok(pages)
 }
 
 /// Resuelve la ruta del ejecutable `typst` siguiendo el orden: ruta configurada → `app_data_dir/bin` → `PATH` (@spec REQ-04).
@@ -169,7 +390,13 @@ pub fn check_typst_status(custom_path: Option<&str>, app_data_dir: Option<&Path>
     status
 }
 
-/// Sanitiza un nombre de archivo generado desde campos del Excel (@spec REQ-04).
+const WINDOWS_RESERVED_NAMES: &[&str] = &[
+    "CON", "PRN", "AUX", "NUL",
+    "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+    "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
+/// Sanitiza un nombre de archivo generado desde campos del Excel para Windows, macOS y Linux (@spec REQ-04).
 pub fn sanitize_filename(raw: &str) -> String {
     let cleaned: String = raw
         .trim()
@@ -182,12 +409,26 @@ pub fn sanitize_filename(raw: &str) -> String {
             }
         })
         .collect();
-    let final_name = if cleaned.is_empty() {
-        "documento.pdf".to_string()
-    } else if cleaned.to_ascii_lowercase().ends_with(".pdf") {
-        cleaned
+    let trimmed = cleaned.trim_end_matches(['.', ' ']);
+    let base = if trimmed.is_empty() {
+        "documento".to_string()
     } else {
-        format!("{cleaned}.pdf")
+        trimmed.to_string()
+    };
+    let stem_upper = base
+        .strip_suffix(".pdf")
+        .or_else(|| base.strip_suffix(".PDF"))
+        .unwrap_or(&base)
+        .to_ascii_uppercase();
+    let safe_base = if WINDOWS_RESERVED_NAMES.contains(&stem_upper.as_str()) {
+        format!("_{base}")
+    } else {
+        base
+    };
+    let final_name = if safe_base.to_ascii_lowercase().ends_with(".pdf") {
+        safe_base
+    } else {
+        format!("{safe_base}.pdf")
     };
     final_name
 }
@@ -217,7 +458,8 @@ pub fn compile_row_to_pdf(
         .map_err(|e| format!("no se pudo crear la carpeta temporal de Typst: {e}"))?;
 
     let tpl_path = effective_dir.join(".dbv-mailmerge-tmp.typ");
-    std::fs::write(&tpl_path, template_source)
+    let effective_source = inject_strict_preamble_if_needed(template_source);
+    std::fs::write(&tpl_path, effective_source)
         .map_err(|e| format!("no se pudo escribir la plantilla temporal: {e}"))?;
 
     let json_data = serde_json::to_string(row_values)
@@ -275,12 +517,14 @@ pub fn compile_batch_to_pdfs(
                 output_path: target_pdf.to_string_lossy().into_owned(),
                 ok: true,
                 error: None,
+                page_count: count_pdf_pages(&target_pdf),
             }),
             Err(err) => results.push(TypstBatchItem {
                 row_index: *row_index,
                 output_path: target_pdf.to_string_lossy().into_owned(),
                 ok: false,
                 error: Some(err),
+                page_count: None,
             }),
         }
     }
@@ -291,15 +535,17 @@ pub fn compile_batch_to_pdfs(
 mod tests {
     use super::*;
 
-    /// @spec REQ-04
+    /// @spec REQ-04, REQ-14, REQ-15
     #[test]
     fn sanitizes_pdf_filenames_safely() {
         assert_eq!(sanitize_filename("Pepito / Pérez"), "Pepito _ Pérez.pdf");
         assert_eq!(sanitize_filename("doc.pdf"), "doc.pdf");
         assert_eq!(sanitize_filename("   "), "documento.pdf");
+        assert_eq!(sanitize_filename("CON.pdf"), "_CON.pdf");
+        assert_eq!(sanitize_filename("nota."), "nota.pdf");
     }
 
-    /// @spec REQ-04
+    /// @spec REQ-04, REQ-14, REQ-15
     #[test]
     fn compiles_starter_template_when_typst_is_installed() {
         let status = check_typst_status(None, None);
@@ -318,5 +564,61 @@ mod tests {
         compile_row_to_pdf(Path::new(&status.binary_path), tpl, &row, &out_pdf, &work, None).unwrap();
         let bytes = std::fs::read(&out_pdf).unwrap();
         assert!(bytes.starts_with(b"%PDF-"));
+    }
+
+    /// @spec REQ-15
+    #[test]
+    fn injects_strict_preamble_only_when_template_lacks_custom_binding() {
+        let plain = "#import \"style.typ\": *\nHola #campo(\"Nombre\")";
+        let injected = inject_strict_preamble_if_needed(plain);
+        assert!(injected.contains("panic(\"Missing column in data: \" + k)"));
+        assert!(injected.contains("#import \"style.typ\": *"));
+
+        let custom = "#import \"dbv.typ\": campo\nHola #campo(\"Nombre\")";
+        assert_eq!(inject_strict_preamble_if_needed(custom), custom);
+
+        let manual = "#let row = json(bytes(sys.inputs.at(\"data\", default: \"{}\")))\n#row.at(\"Nombre\")";
+        assert_eq!(inject_strict_preamble_if_needed(manual), manual);
+    }
+
+    /// @spec REQ-15
+    #[test]
+    fn fails_strict_compilation_on_missing_column_when_typst_is_installed() {
+        let status = check_typst_status(None, None);
+        if !status.available {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let out_pdf = dir.path().join("fail.pdf");
+        let work = dir.path().join("work");
+        let mut row = HashMap::new();
+        row.insert("Nombre".to_string(), "Pepito".to_string());
+
+        let tpl = "Hola #campo(\"ColumnaRenombrada\")";
+        let err = compile_row_to_pdf(Path::new(&status.binary_path), tpl, &row, &out_pdf, &work, None)
+            .unwrap_err();
+        assert!(err.contains("ColumnaRenombrada"));
+    }
+
+    /// @spec REQ-15
+    #[test]
+    fn renders_svg_preview_pages_when_typst_is_installed() {
+        let status = check_typst_status(None, None);
+        if !status.available {
+            return;
+        }
+        let dir = tempfile::tempdir().unwrap();
+        let mut row = HashMap::new();
+        row.insert("Nombre".to_string(), "Ana".to_string());
+        let pages = compile_row_to_svg_pages(
+            Path::new(&status.binary_path),
+            "Hola *#campo(\"Nombre\")*",
+            Some(&row),
+            dir.path(),
+            None,
+        )
+        .unwrap();
+        assert_eq!(pages.len(), 1);
+        assert!(pages[0].contains("<svg"));
     }
 }

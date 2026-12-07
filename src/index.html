@@ -30,7 +30,9 @@
     <script src="vendor/purify.min.js" defer></script>
     <script src="theme.js" defer></script>
     <script src="i18n.js" defer></script>
+    <script src="filenameGuard.js" defer></script>
     <script src="views/themeDialog.js" defer></script>
+    <script src="views/helpDialog.js" defer></script>
     <script src="views/consolePanel.js" defer></script>
     <script src="views/richEditor.js" defer></script>
     <script src="views/dataView.js" defer></script>
@@ -64,6 +66,9 @@
             <div class="menu-separator"></div>
             <button type="button" id="menu-load-project" class="menu-item" role="menuitem" data-menu-cmd="load-project" data-accel="Mod-Shift-o" data-i18n="menu.file.openProject">Abrir proyecto (.dbvmail.json)…</button>
             <button type="button" id="menu-save-project" class="menu-item" role="menuitem" data-menu-cmd="save-project" data-accel="Mod-s" data-i18n="menu.file.saveProject">Guardar proyecto… (Ctrl+S)</button>
+            <button type="button" id="menu-close-project" class="menu-item" role="menuitem" data-menu-cmd="close-project" data-accel="Mod-Shift-w" data-i18n="menu.file.closeProject">Cerrar proyecto</button>
+            <div class="menu-separator"></div>
+            <button type="button" id="menu-quit-app" class="menu-item" role="menuitem" data-menu-cmd="quit-app" data-native-omit="true" data-i18n="menu.file.quit">Salir (Ctrl+Q)</button>
           </div>
         </div>
 
@@ -73,12 +78,11 @@
             <span class="menu-caret" aria-hidden="true">▾</span>
           </button>
           <div id="tools-menu" class="floating-menu hidden" role="menu">
-            <button type="button" id="menu-step-1" class="menu-item" role="menuitem" data-menu-cmd="step-1" data-accel="Mod-1" data-i18n="step.1">1. Datos</button>
-            <button type="button" id="menu-step-2" class="menu-item" role="menuitem" data-menu-cmd="step-2" data-accel="Mod-2" data-i18n="step.2">2. Documentos</button>
-            <button type="button" id="menu-step-3" class="menu-item" role="menuitem" data-menu-cmd="step-3" data-accel="Mod-3" data-i18n="step.3">3. Correo</button>
-            <button type="button" id="menu-step-4" class="menu-item" role="menuitem" data-menu-cmd="step-4" data-accel="Mod-4" data-i18n="step.4">4. Vista previa</button>
-            <button type="button" id="menu-step-5" class="menu-item" role="menuitem" data-menu-cmd="step-5" data-accel="Mod-5" data-i18n="step.5">5. Envío</button>
+            <button type="button" id="menu-tool-split" class="menu-item" role="menuitem" data-menu-cmd="tool-split-pdf" data-i18n="menu.tools.split">Dividir PDF multipágina…</button>
+            <button type="button" id="menu-tool-encrypt" class="menu-item" role="menuitem" data-menu-cmd="tool-encrypt-pdf" data-i18n="menu.tools.encrypt">Cifrar PDFs (AES-256)…</button>
+            <button type="button" id="menu-tool-autofirma" class="menu-item" role="menuitem" data-menu-cmd="tool-autofirma" data-i18n="menu.tools.autofirma">Firma en 2 fases (AutoFirma)…</button>
             <div class="menu-separator"></div>
+            <button type="button" id="menu-tool-mcp" class="menu-item" role="menuitem" data-menu-cmd="tool-toggle-mcp" data-i18n="menu.tools.mcp">Servidor MCP HTTP (activar / detener)</button>
             <button type="button" id="menu-toggle-console" class="menu-item" role="menuitem" data-menu-cmd="toggle-console" data-accel="Mod-j" data-i18n="menu.tools.console">Mostrar / ocultar consola (Ctrl+J)</button>
           </div>
         </div>
@@ -125,6 +129,12 @@
           title="Asistente de IA (Ctrl+Mayús+I)"
         >
           ✨
+        </button>
+
+        <button type="button" id="btn-help" class="btn-icon" data-i18n-title="toolbar.help" title="Ayuda integrada (F1)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2v2zm1.07-7.75-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41a2 2 0 1 0-4 0H7a4 4 0 0 1 8 0c0 .88-.36 1.68-.93 2.25z" />
+          </svg>
         </button>
 
         <button type="button" id="btn-about" class="btn-icon" data-i18n-title="toolbar.about" title="Acerca de">
@@ -280,6 +290,28 @@
       </div>
     </div>
 
+    <!-- Modal Cuentas de correo (Preferencias → Cuentas de correo, REQ-18) -->
+    <div id="accounts-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="accounts-modal-title">
+        <div class="modal-header-row">
+          <h3 id="accounts-modal-title" data-i18n="accounts.dialogTitle">Cuentas de correo</h3>
+          <button type="button" id="accounts-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>
+        </div>
+        <div id="accounts-modal-body" class="accounts-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Modal Ayuda integrada (REQ-20) -->
+    <div id="help-modal" class="modal-overlay hidden">
+      <div class="modal-card modal-card--help" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+        <div class="modal-header-row">
+          <h3 id="help-modal-title" data-i18n="help.dialogTitle">Ayuda integrada — DBV Combinar Correspondencia</h3>
+          <button type="button" id="help-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>
+        </div>
+        <div id="help-modal-body" class="help-modal-body"></div>
+      </div>
+    </div>
+
     <!-- Modal Acerca de (estilo familia DBV) -->
     <div id="about-modal" class="modal-overlay hidden">
       <div class="modal-card about-card" role="dialog" aria-modal="true" aria-labelledby="about-title">
@@ -288,7 +320,7 @@
             <img src="assets/logo-dbv-dark.png" alt="DBV" class="about-logo" width="44" height="44" />
             <div>
               <h3 id="about-title" data-i18n="app.title">DBV Combinar Correspondencia</h3>
-              <p id="about-version" class="about-version">Versión 3.0.1</p>
+              <p id="about-version" class="about-version">Versión 3.1.0</p>
             </div>
           </div>
           <button type="button" id="about-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>

@@ -5,12 +5,57 @@
 // Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
 // =============================================================================
 //
-// @spec REQ-01
+// @spec REQ-01, REQ-19
 
 (function () {
   const invoke = () => window.__TAURI__?.core?.invoke;
   const openDialog = () => window.__TAURI__?.dialog?.open;
   const bi = (es, en) => (window.dbvI18n?.bi ? window.dbvI18n.bi(es, en) : es);
+  const RECENT_PROJECTS_KEY = "dbv-combinar:recentProjects";
+  const LEGACY_LAST_PROJECT_KEY = "dbv-combinar:lastProject";
+  const MAX_RECENT_PROJECTS = 5;
+
+  function getRecentProjects() {
+    try {
+      const raw = localStorage.getItem(RECENT_PROJECTS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((p) => typeof p === "string" && p.trim()).slice(0, MAX_RECENT_PROJECTS);
+        }
+      }
+      const legacy = localStorage.getItem(LEGACY_LAST_PROJECT_KEY);
+      if (legacy && legacy.trim()) {
+        return [legacy.trim()];
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function saveRecentProjects(list) {
+    try {
+      localStorage.setItem(RECENT_PROJECTS_KEY, JSON.stringify(list.slice(0, MAX_RECENT_PROJECTS)));
+      if (list[0]) {
+        localStorage.setItem(LEGACY_LAST_PROJECT_KEY, list[0]);
+      } else {
+        localStorage.removeItem(LEGACY_LAST_PROJECT_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function rememberRecentProject(path) {
+    const clean = String(path || "").trim();
+    if (!clean) return;
+    const next = [clean, ...getRecentProjects().filter((p) => p !== clean)].slice(0, MAX_RECENT_PROJECTS);
+    saveRecentProjects(next);
+    if (!dataset) render();
+  }
+
+  function removeRecentProject(path) {
+    const next = getRecentProjects().filter((p) => p !== path);
+    saveRecentProjects(next);
+    render();
+  }
 
   let dataset = null;
   let searchTerm = "";
@@ -104,21 +149,58 @@
         "You haven't loaded an Excel or CSV file yet. Click «Open Excel / CSV…» above, or open a saved project (.dbvmail.json) to continue where you left off."
       );
       rootEl.append(msg);
-      let lastProj = "";
-      try { lastProj = localStorage.getItem("dbv-combinar:lastProject") || ""; } catch (_) {}
-      if (lastProj) {
-        const bar = document.createElement("div");
-        bar.className = "view-toolbar";
-        bar.style.marginTop = "10px";
-        bar.style.marginBottom = "0";
-        const btnResume = document.createElement("button");
-        btnResume.type = "button";
-        btnResume.className = "btn-primary";
-        const projFile = lastProj.split(/[\\/]/).pop();
-        btnResume.textContent = bi(`Reanudar último proyecto (${projFile})`, `Resume last project (${projFile})`);
-        btnResume.addEventListener("click", () => window.dbvMailView?.loadProjectFromPath?.(lastProj));
-        bar.append(btnResume);
-        rootEl.append(bar);
+
+      const projBar = document.createElement("div");
+      projBar.className = "view-toolbar";
+      projBar.style.marginTop = "12px";
+      projBar.style.marginBottom = "0";
+      const btnOpenProj = document.createElement("button");
+      btnOpenProj.type = "button";
+      btnOpenProj.textContent = bi("📂 Abrir proyecto (.dbvmail.json)…", "📂 Open project (.dbvmail.json)…");
+      btnOpenProj.addEventListener("click", () => window.dbvMailView?.loadProjectAction?.());
+      projBar.append(btnOpenProj);
+      rootEl.append(projBar);
+
+      const recent = getRecentProjects();
+      if (recent.length) {
+        const recentWrap = document.createElement("div");
+        recentWrap.className = "recent-projects-box";
+        const heading = document.createElement("div");
+        heading.className = "recent-projects-title";
+        heading.textContent = bi("Proyectos recientes (hasta 5):", "Recent projects (up to 5):");
+        recentWrap.append(heading);
+
+        const list = document.createElement("div");
+        list.className = "recent-projects-list";
+        for (const projPath of recent) {
+          const row = document.createElement("div");
+          row.className = "recent-project-item";
+
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "recent-project-open";
+          openBtn.title = projPath;
+          const fileName = projPath.split(/[\\/]/).pop() || projPath;
+          const nameEl = document.createElement("strong");
+          nameEl.textContent = fileName;
+          const pathEl = document.createElement("span");
+          pathEl.className = "recent-project-path";
+          pathEl.textContent = projPath;
+          openBtn.append(nameEl, pathEl);
+          openBtn.addEventListener("click", () => window.dbvMailView?.loadProjectFromPath?.(projPath));
+
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "btn-icon recent-project-remove";
+          rmBtn.title = bi("Quitar del historial", "Remove from history");
+          rmBtn.textContent = "✕";
+          rmBtn.addEventListener("click", () => removeRecentProject(projPath));
+
+          row.append(openBtn, rmBtn);
+          list.append(row);
+        }
+        recentWrap.append(list);
+        rootEl.append(recentWrap);
       }
       return;
     }
@@ -309,5 +391,25 @@
     render();
   }
 
-  window.dbvDataView = { init, pickAndLoadFile, loadFile, getDataset };
+  async function reset() {
+    dataset = null;
+    searchTerm = "";
+    const inv = invoke();
+    if (inv) {
+      try { await inv("clear_dataset"); } catch (_) {}
+    }
+    render();
+    onDataChanged(null);
+  }
+
+  window.dbvDataView = {
+    init,
+    pickAndLoadFile,
+    loadFile,
+    getDataset,
+    reset,
+    getRecentProjects,
+    rememberRecentProject,
+    removeRecentProject,
+  };
 })();

@@ -1,8 +1,8 @@
-# 📋 Especificaciones: DBV Combinar Correspondencia (v3.0)
+# 📋 Especificaciones: DBV Combinar Correspondencia (v3.1)
 
-> **Fase:** `/spec` (Especificación)
-> **Estado:** Validado (listo para `/plan`)
-> **Última Revisión:** 2026-12-06
+> **Fase:** `/spec` (Especificación v3.1.0)
+> **Estado:** Actualizado para `v3.1.0` (listo para `/plan`)
+> **Última Revisión:** 2026-12-07
 
 ---
 
@@ -97,6 +97,45 @@
   - **Selector de temas y colores inmediato:** modo Claro / Oscuro / Sistema + selector de paleta de color de acento con aplicación instantánea vía CSS custom properties y persistencia en `localStorage`.
   - **Utilidades estándar DBV:** barra superior con Asistente IA (`Ctrl+Mayús+I`), Always on Top, selector de tema/color, idioma ES/EN (`src/i18n.js`), Acerca de con versión dinámica, `zoomHotkeysEnabled: true` y modal propio de confirmación al cerrar con cambios sin guardar o lote en curso.
   - *Aceptación:* Cambiar color de acento o tema actualiza toda la interfaz al instante sin recargar; en macOS la barra de menú nativa responde a `Cmd+O`, `Cmd+S`, `Cmd+Q` y acciones de edición.
+
+### 3.4bis. Evolución UX, Robustez Typst/PDF y Ayuda Integrada (`v3.1.0`)
+
+- [ ] **REQ-14 — Comprobación de número de páginas por PDF en Preflight (Paso 4) y generación por lotes (Paso 2):**
+  - Usar `lopdf` (`doc.get_pages().len()`) en el backend Rust para contar las páginas de cada PDF generado o adjuntado (Typst, Word `.docx`→PDF o PDFs externos).
+  - Calcular la moda (número de páginas más frecuente del lote) y emitir una advertencia específica en Preflight (Paso 4) y en el resumen de generación (Paso 2) para cada destinatario cuyo PDF se desvíe de la moda (p. ej. un nombre o dirección largos que empujan la firma a una segunda página).
+  - *Aceptación:* En un lote donde 4 PDFs tienen 1 página y 1 PDF tiene 2 páginas, Preflight reporta el recuento de páginas por destinatario y destaca una advertencia clara para el PDF de 2 páginas.
+
+- [ ] **REQ-15 — Plantillas Typst modulares (`style.typ`) con inyección silenciosa del preámbulo y modo estricto (`panic()`):**
+  - **Solución híbrida para `row` / `campo(k)`:** en el editor interno de la app (Modo Visual y Modo Typst rápido), el preámbulo de lectura de JSON se oculta al usuario y el backend Rust lo inyecta silenciosamente al compilar; en modo lote (`"data" in sys.inputs`), `#campo(k)` invoca `panic("Missing column in data: " + k)` si la columna `k` no existe en los datos, evitando silenciosamente PDFs con `[Nombre]`.
+  - **Plantillas externas modulares:** si el usuario carga un `.typ` externo (p. ej. un diploma con `#import "style.typ": *` y `#image("logo.png")`), la UI deja claro que se resuelven automáticamente los estilos e imágenes de esa carpeta (`--root`); si el `.typ` ya define `sys.inputs` o importa `campo`, Rust respeta el código del usuario sin duplicar definiciones. Se incluye un ejemplo modular (`diploma.typ` + `style.typ` + `dbv.typ`) compatible con edición externa (Tinymist/VS Code) y compilación estricta en la app.
+  - *Aceptación:* Compilar una plantilla con `#campo("ColumnaInexistente")` desde la app falla con un error claro indicando la columna faltante; compilar un `.typ` externo que hace `#import "style.typ": *` y no declara `sys.inputs` funciona correctamente con el preámbulo inyectado.
+
+- [ ] **REQ-16 — Paso 2: Herramientas PDF en 3 pestañas guiadas, prueba con fila #1 y feedback inmediato:**
+  - Reorganizar *Herramientas PDF opcionales* en 3 pestañas independientes (*Dividir PDF multipágina* · *Cifrar AES-256* · *Firma en 2 fases AutoFirma*), cada una con mini-guía de 1–2 líneas, etiquetas visibles en todos los campos, selectores `Carpeta…` también en Cifrado y herencia automática de la carpeta de salida recién utilizada por el generador.
+  - Añadir botón **«Probar con fila #1»** (en Typst y Word) que compila y abre solo el primer PDF para validar diseño antes de generar todo el lote.
+  - Mostrar feedback visual inmediato al pulsar generar/dividir/cifrar (botón ocupado `Generando…` + barra/resumen inline con contadores, avisos de páginas y botón «Abrir carpeta») y evitar duplicar reglas de adjuntos en el Paso 3 al regenerar un lote o re-escanear firmados.
+  - *Aceptación:* Cada pestaña muestra etiquetas claras y botones de carpeta; pulsar «Probar con fila #1» genera solo el primer PDF; regenerar un lote dos veces con el mismo patrón y carpeta no duplica la regla de adjunto.
+
+- [ ] **REQ-17 — Paso 3: Separación visual de adjuntos activos vs. añadir nuevo y prevención de olvidos:**
+  - Dividir el bloque de adjuntos en dos zonas diferenciadas: arriba **«Adjuntos activos en este correo (N)»** (con estado vacío explícito, badge de tipo Común/Patrón/Columna, vista previa resuelta de fila #1 y botón `✕`) y abajo **«Añadir adjuntos»** (con pestañas/bloques separados para Archivo común, Patrón `{{Campo}}` y Columna Excel).
+  - Si el usuario escribe un patrón o carpeta en el formulario sin pulsar `+ Añadir patrón`, mostrar un aviso inline y advertir si intenta pasar al Paso 4 sin haberlo añadido.
+  - *Aceptación:* Con un patrón escrito sin confirmar, el aviso inline es visible y avanzar al Paso 4 alerta al usuario antes de perder el patrón.
+
+- [ ] **REQ-18 — Reorganización de menús, Modal de Cuentas de Correo y Paso 5 simplificado:**
+  - **Menú `Herramientas`:** retirar los 5 pasos del flujo y alojar herramientas reales (Dividir PDF multipágina, Cifrar PDFs AES-256, Firma en 2 fases AutoFirma, Servidor MCP HTTP activar/detener, Mostrar/ocultar consola), reflejado automáticamente en la barra nativa de macOS (`nativeMenu.js`).
+  - **Modal dedicado de Cuentas de Correo (`Preferencias → Cuentas de correo…`):** accesible desde cualquier paso sin cambiar de pantalla.
+  - **Paso 5 (*Envío*) simplificado:** selector desplegable de cuenta guardada + `Probar` + `⚙ Configurar cuentas…` (que abre el modal de Preferencias); controles progresivos según estado del lote (antes / durante / al terminar), tiempo estimado del lote, micro-explicaciones de *Solo Borradores* y *Envío diferido* (indicando disponibilidad según proveedor), y retirada del Servidor MCP del Paso 5.
+  - *Aceptación:* Abrir `Preferencias → Cuentas de correo…` desde el Paso 2 abre el modal sin salir del Paso 2; en el Paso 5 antes de enviar no aparecen controles de pausa/reintento vacíos y el menú `Herramientas` no lista los 5 pasos del stepper.
+
+- [ ] **REQ-19 — Gestión global de proyectos e historial de 5 proyectos recientes en Paso 1:**
+  - Centralizar `Abrir proyecto…` y `Guardar proyecto…` en el menú `Archivo` y en el Paso 1 (retirándolos de la barra del Paso 3).
+  - Mantener en `localStorage` un historial de hasta **5 proyectos recientes** mostrados en el Paso 1 con clic directo para reanudar y botón `✕` para eliminar del historial.
+  - *Aceptación:* Abrir o guardar un proyecto lo coloca primero en la lista de recientes (máximo 5, sin duplicados) y pulsar `✕` lo elimina del historial sin borrar el archivo en disco.
+
+- [ ] **REQ-20 — Ayuda integrada por pestañas y enlaces contextuales `?`:**
+  - Botón `?` en la barra superior y entrada en el menú `Ayuda` que abren un modal de **Ayuda integrada** (ES/EN) con pestañas: *Paso 1: Datos*, *Paso 2: Documentos*, *Herramientas PDF*, *Paso 3: Correo y Adjuntos*, *Paso 4: Vista previa y Preflight*, *Paso 5: Envío y Cuentas*, y *Guía Typst (`style.typ` y diplomas)*.
+  - Botones contextuales `?` en puntos clave de la UI (Herramientas PDF, Typst modular, Adjuntos por patrón, Opciones de envío) que abren el modal directamente en la pestaña correspondiente.
+  - *Aceptación:* Pulsar el botón `?` junto a Herramientas PDF abre el modal de ayuda directamente en la pestaña *Herramientas PDF*, y cambiar el idioma ES/EN actualiza el contenido de la ayuda.
 
 ---
 

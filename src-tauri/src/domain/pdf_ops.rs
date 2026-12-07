@@ -5,7 +5,7 @@
 // Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
 // =============================================================================
 //
-// @spec REQ-05, REQ-06, REQ-07
+// @spec REQ-05, REQ-06, REQ-07, REQ-14
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -40,6 +40,46 @@ pub struct AutoFirmaMatch {
     pub expected_stem: String,
     pub found_path: Option<String>,
     pub has_signature: bool,
+}
+
+/// Cuenta el número de páginas de un PDF usando `lopdf` sin fallar si está cifrado o dañado (@spec REQ-14).
+pub fn count_pdf_pages(pdf_path: &Path) -> Option<usize> {
+    if !pdf_path.is_file() {
+        return None;
+    }
+    let ext = pdf_path.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if !ext.eq_ignore_ascii_case("pdf") {
+        return None;
+    }
+    Document::load(pdf_path).ok().map(|doc| doc.get_pages().len())
+}
+
+/// Calcula la moda de páginas de un lote `(row_index, pages)` y devuelve `(moda, filas_desviadas)` (@spec REQ-14).
+pub fn detect_page_count_anomalies(items: &[(usize, usize)]) -> (Option<usize>, Vec<(usize, usize)>) {
+    if items.is_empty() {
+        return (None, Vec::new());
+    }
+    let mut freq: BTreeMap<usize, usize> = BTreeMap::new();
+    for &(_, pages) in items {
+        *freq.entry(pages).or_insert(0) += 1;
+    }
+    // En empate de frecuencia, se prefiere el menor número de páginas (p. ej. 1 pág. vs 2 págs.).
+    let expected = freq
+        .into_iter()
+        .max_by(|(pages_a, count_a), (pages_b, count_b)| {
+            count_a.cmp(count_b).then_with(|| pages_b.cmp(pages_a))
+        })
+        .map(|(pages, _)| pages);
+
+    let anomalies = match expected {
+        Some(mode_pages) => items
+            .iter()
+            .copied()
+            .filter(|&(_, p)| p != mode_pages)
+            .collect(),
+        None => Vec::new(),
+    };
+    (expected, anomalies)
 }
 
 /// Detecta si un PDF contiene un diccionario de firma electrónica PAdES (`/Sig`) (@spec REQ-07).
@@ -363,5 +403,23 @@ mod tests {
         assert_eq!(matches.len(), 1);
         assert!(matches[0].found_path.is_some());
         assert!(matches[0].has_signature);
+    }
+
+    /// @spec REQ-14
+    #[test]
+    fn counts_pdf_pages_and_detects_batch_anomalies() {
+        let dir = tempfile::tempdir().unwrap();
+        let one = dir.path().join("uno.pdf");
+        let two = dir.path().join("dos.pdf");
+        create_sample_pdf(&one, 1, false);
+        create_sample_pdf(&two, 2, false);
+
+        assert_eq!(count_pdf_pages(&one), Some(1));
+        assert_eq!(count_pdf_pages(&two), Some(2));
+        assert_eq!(count_pdf_pages(&dir.path().join("missing.pdf")), None);
+
+        let (expected, anomalies) = detect_page_count_anomalies(&[(1, 1), (2, 1), (3, 2), (4, 1)]);
+        assert_eq!(expected, Some(1));
+        assert_eq!(anomalies, vec![(3, 2)]);
     }
 }

@@ -119,7 +119,7 @@
             kind: role === "menuitemcheckbox" || role === "menuitemradio" ? "check" : "item",
             label: labelOf(el),
             accel: el.dataset.accel || null,
-            hidden: el.hidden || el.classList.contains("hidden"),
+            hidden: el.hidden || el.classList.contains("hidden") || el.dataset.nativeOmit === "true",
             disabled: el.disabled === true || el.getAttribute("aria-disabled") === "true",
             checked: el.getAttribute("aria-checked") === "true",
           });

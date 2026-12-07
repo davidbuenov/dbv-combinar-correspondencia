@@ -5,7 +5,7 @@
 // Built with dbv-specs-ops · https://github.com/davidbuenov/dbv-specs-ops
 // =============================================================================
 //
-// @spec REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12
+// @spec REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-14, REQ-15, REQ-16
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -15,24 +15,27 @@ use std::sync::Arc;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_opener::OpenerExt;
 
 use crate::domain::attachments::{resolve_attachments_for_row, AttachmentConfig, ResolvedAttachment};
 use crate::domain::docx_engine::merge_docx_batch;
 use crate::domain::pdf_ops::{
-    encrypt_pdf_aes256, scan_autofirma_signed, split_pdf_fixed, AutoFirmaMatch, PdfEncryptOptions,
+    detect_page_count_anomalies, encrypt_pdf_aes256, scan_autofirma_signed, split_pdf_fixed,
+    AutoFirmaMatch, PdfEncryptOptions,
 };
 use crate::domain::project::{load_project, save_project, MailMergeProject, MailTemplate};
 use crate::domain::spreadsheet::{load_dataset, revalidate_emails, DataSet};
 use crate::domain::template::{find_missing_fields, render_template};
 use crate::domain::throttle::{backoff_delay_ms, estimate_total_seconds, next_delay_ms, ThrottleConfig};
 use crate::domain::typst_engine::{
-    check_typst_status, compile_batch_to_pdfs, compile_row_to_pdf, resolve_typst_binary,
+    check_typst_status, compile_batch_to_pdfs, compile_row_to_pdf, compile_row_to_svg_pages,
+    launch_in_dbv_typst_editor, prepare_typst_for_external_editor, resolve_typst_binary,
     starter_templates, TypstBatchItem, TypstStarterTemplate, TypstStatus,
 };
 use crate::mail::accounts::{load_accounts, save_accounts, MailAccount};
 use crate::mail::{dispatch_message, oauth, test_account, DeliveryOutcome, OutboundMessage};
 use crate::mcp::transport;
-use crate::state::AppState;
+use crate::state::{AppState, TypstPreviewPayload};
 
 const MAX_ATTACHMENT_WARN_BYTES: u64 = 25 * 1024 * 1024;
 
@@ -61,6 +64,8 @@ pub struct PreflightSummary {
     pub invalid_emails: usize,
     pub rows_with_missing_attachments: usize,
     pub rows_over_size_limit: usize,
+    pub expected_pdf_pages: Option<usize>,
+    pub page_count_anomalies: usize,
     pub missing_template_fields: Vec<String>,
     pub problem_row_indices: Vec<usize>,
     pub estimated_seconds: u64,
@@ -163,6 +168,14 @@ pub fn set_row_selection(
     Ok(ds.clone())
 }
 
+/// Limpia el dataset y proyecto cargados al cerrar proyecto (@spec REQ-19).
+#[tauri::command]
+pub fn clear_dataset(state: State<'_, AppState>) -> Result<(), String> {
+    *state.dataset.lock().unwrap_or_else(|p| p.into_inner()) = None;
+    *state.project.lock().unwrap_or_else(|p| p.into_inner()) = MailMergeProject::default();
+    Ok(())
+}
+
 /// Sincroniza el proyecto activo en el estado compartido (@spec REQ-02).
 #[tauri::command]
 pub fn sync_project_state(
@@ -252,8 +265,162 @@ pub fn typst_compile_single(
     Ok(output_pdf)
 }
 
-/// Compila un lote completo de PDFs con Typst para las filas seleccionadas (@spec REQ-04).
+/// Abre un archivo o carpeta local (o URL https://) en el visor/navegador nativo del SO (@spec REQ-15, REQ-16).
 #[tauri::command]
+pub fn open_path_in_os(app: AppHandle, path: String) -> Result<(), String> {
+    let trimmed = path.trim();
+    if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+        return app
+            .opener()
+            .open_url(trimmed, None::<&str>)
+            .map_err(|e| format!("no se pudo abrir la URL «{trimmed}»: {e}"));
+    }
+    if trimmed.is_empty() || !Path::new(trimmed).exists() {
+        return Err(format!("la ruta «{trimmed}» no existe en disco"));
+    }
+    app.opener()
+        .open_path(trimmed, None::<&str>)
+        .map_err(|e| format!("no se pudo abrir «{trimmed}»: {e}"))
+}
+
+/// Prepara `dbv.typ` (con datos de muestra de fila #1) y abre la plantilla en `DBV Typst Editor` (@spec REQ-15).
+#[tauri::command]
+pub fn open_in_typst_editor(
+    path: String,
+    source: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<serde_json::Value, String> {
+    let sample_row: Option<HashMap<String, String>> = {
+        let guard = state.dataset.lock().unwrap_or_else(|p| p.into_inner());
+        guard
+            .as_ref()
+            .and_then(|ds| ds.rows.iter().find(|r| r.selected).or_else(|| ds.rows.first()))
+            .map(|r| r.values.clone())
+    };
+    let typ_path = Path::new(&path);
+    let content = match source {
+        Some(src) => prepare_typst_for_external_editor(typ_path, &src, sample_row.as_ref())?,
+        None => {
+            let existing = std::fs::read_to_string(typ_path)
+                .map_err(|e| format!("no se pudo leer la plantilla .typ: {e}"))?;
+            prepare_typst_for_external_editor(typ_path, &existing, sample_row.as_ref())?
+        }
+    };
+    let launched = launch_in_dbv_typst_editor(typ_path)?;
+    Ok(serde_json::json!({ "launched": launched, "content": content }))
+}
+
+/// Compila la fila seleccionada en `row_offset` (0 = primera) o diseño vacío sin Excel a páginas SVG (@spec REQ-15).
+#[tauri::command]
+pub fn typst_preview_svg(
+    app: AppHandle,
+    template_source: String,
+    custom_path: Option<String>,
+    template_root: Option<String>,
+    row_offset: Option<usize>,
+    state: State<'_, AppState>,
+) -> Result<Vec<String>, String> {
+    let target_row: Option<HashMap<String, String>> = {
+        let guard = state.dataset.lock().unwrap_or_else(|p| p.into_inner());
+        guard.as_ref().and_then(|ds| {
+            let selected: Vec<_> = ds.rows.iter().filter(|r| r.selected).collect();
+            let list = if selected.is_empty() {
+                ds.rows.iter().collect::<Vec<_>>()
+            } else {
+                selected
+            };
+            let idx = row_offset.unwrap_or(0).min(list.len().saturating_sub(1));
+            list.get(idx).map(|r| r.values.clone())
+        })
+    };
+    let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let bin = resolve_typst_binary(custom_path.as_deref(), Some(&data_dir));
+    let work_dir = data_dir.join("typst-work");
+    let root_path = template_root
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .map(Path::new);
+    compile_row_to_svg_pages(&bin, &template_source, target_row.as_ref(), &work_dir, root_path)
+}
+
+/// Abre (o enfoca y actualiza) una ventana nativa desacoplada para la vista previa Typst (@spec REQ-15).
+/// IMPORTANTE: debe ser `async` para no ejecutarse en el hilo principal de WebView2 en Windows (evita deadlock al crear ventanas).
+#[tauri::command]
+pub async fn open_typst_preview_window(
+    app: AppHandle,
+    pages: Vec<String>,
+    row_offset: Option<usize>,
+    total_rows: Option<usize>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let payload = TypstPreviewPayload {
+        pages,
+        row_offset: row_offset.unwrap_or(0),
+        total_rows: total_rows.unwrap_or(0),
+    };
+    *state.preview_svg.lock().unwrap_or_else(|p| p.into_inner()) = payload.clone();
+    if let Some(win) = app.get_webview_window("typst-preview") {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+        let _ = app.emit_to("typst-preview", "typst-preview-update", &payload);
+        return Ok(());
+    }
+    tauri::WebviewWindowBuilder::new(
+        &app,
+        "typst-preview",
+        tauri::WebviewUrl::App("typst-preview.html".into()),
+    )
+    .title("Vista previa Typst — DBV Combinar Correspondencia")
+    .inner_size(760.0, 820.0)
+    .min_inner_size(380.0, 320.0)
+    .resizable(true)
+    .build()
+    .map_err(|e| format!("no se pudo abrir la ventana de vista previa: {e}"))?;
+    Ok(())
+}
+
+/// Actualiza en vivo la ventana desacoplada de vista previa Typst si está abierta (@spec REQ-15).
+#[tauri::command]
+pub fn sync_typst_preview_window(
+    app: AppHandle,
+    pages: Vec<String>,
+    row_offset: Option<usize>,
+    total_rows: Option<usize>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let payload = TypstPreviewPayload {
+        pages,
+        row_offset: row_offset.unwrap_or(0),
+        total_rows: total_rows.unwrap_or(0),
+    };
+    *state.preview_svg.lock().unwrap_or_else(|p| p.into_inner()) = payload.clone();
+    if app.get_webview_window("typst-preview").is_some() {
+        let _ = app.emit_to("typst-preview", "typst-preview-update", &payload);
+    }
+    Ok(())
+}
+
+/// Devuelve el estado actual de la vista previa a la ventana desacoplada al cargar (@spec REQ-15).
+#[tauri::command]
+pub fn get_typst_preview_pages(state: State<'_, AppState>) -> TypstPreviewPayload {
+    state
+        .preview_svg
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone()
+}
+
+/// Reenvía una acción (`prev` | `next` | `refresh`) desde la ventana desacoplada a la ventana principal (@spec REQ-15).
+#[tauri::command]
+pub fn typst_preview_command(app: AppHandle, action: String) -> Result<(), String> {
+    let _ = app.emit_to("main", "typst-preview-control", action);
+    Ok(())
+}
+
+/// Compila un lote completo de PDFs con Typst para las filas seleccionadas (o solo la primera si `only_first` es true) (@spec REQ-04, REQ-14, REQ-16).
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn typst_compile_batch(
     app: AppHandle,
     template_source: String,
@@ -261,9 +428,10 @@ pub fn typst_compile_batch(
     output_dir: String,
     custom_path: Option<String>,
     template_root: Option<String>,
+    only_first: Option<bool>,
     state: State<'_, AppState>,
 ) -> Result<Vec<TypstBatchItem>, String> {
-    let rows: Vec<(usize, HashMap<String, String>)> = {
+    let mut rows: Vec<(usize, HashMap<String, String>)> = {
         let guard = state.dataset.lock().unwrap_or_else(|p| p.into_inner());
         let Some(ds) = guard.as_ref() else {
             return Err("carga primero un archivo Excel/CSV".to_string());
@@ -274,6 +442,9 @@ pub fn typst_compile_batch(
             .map(|r| (r.index, r.values.clone()))
             .collect()
     };
+    if only_first.unwrap_or(false) && rows.len() > 1 {
+        rows.truncate(1);
+    }
 
     let data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let bin = resolve_typst_binary(custom_path.as_deref(), Some(&data_dir));
@@ -294,7 +465,7 @@ pub fn typst_compile_batch(
     Ok(results)
 }
 
-/// Combina una plantilla Word (.docx) conservando todo su formato y opcionalmente exporta a PDF (@spec REQ-04).
+/// Combina una plantilla Word (.docx) conservando todo su formato y opcionalmente exporta a PDF (@spec REQ-04, REQ-14, REQ-16).
 #[tauri::command]
 pub fn docx_merge_batch(
     app: AppHandle,
@@ -302,9 +473,10 @@ pub fn docx_merge_batch(
     output_pattern: String,
     output_dir: String,
     export_pdf: bool,
+    only_first: Option<bool>,
     state: State<'_, AppState>,
 ) -> Result<Vec<TypstBatchItem>, String> {
-    let rows: Vec<(usize, HashMap<String, String>)> = {
+    let mut rows: Vec<(usize, HashMap<String, String>)> = {
         let guard = state.dataset.lock().unwrap_or_else(|p| p.into_inner());
         let Some(ds) = guard.as_ref() else {
             return Err("carga primero un archivo Excel/CSV".to_string());
@@ -315,6 +487,9 @@ pub fn docx_merge_batch(
             .map(|r| (r.index, r.values.clone()))
             .collect()
     };
+    if only_first.unwrap_or(false) && rows.len() > 1 {
+        rows.truncate(1);
+    }
 
     emit_log(
         &app,
@@ -422,12 +597,14 @@ pub fn encrypt_pdf_batch(
                 output_path: dst.to_string_lossy().into_owned(),
                 ok: true,
                 error: None,
+                page_count: None,
             }),
             Err(err) => items.push(TypstBatchItem {
                 row_index,
                 output_path: dst.to_string_lossy().into_owned(),
                 ok: false,
                 error: Some(err),
+                page_count: None,
             }),
         }
     }
@@ -543,6 +720,7 @@ pub fn run_preflight(
     let mut rows_missing_att = 0usize;
     let mut rows_over_size = 0usize;
     let mut problem_row_indices = Vec::new();
+    let mut per_source_pages: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
 
     for row in &selected_rows {
         let mut has_problem = false;
@@ -559,10 +737,36 @@ pub fn run_preflight(
         if bytes > MAX_ATTACHMENT_WARN_BYTES {
             rows_over_size += 1;
         }
+        // Conteo de páginas solo para PDFs personalizados (excluye adjuntos comunes idénticos) (@spec REQ-14).
+        for att in resolved.iter().filter(|a| a.exists && a.source != "common") {
+            if let Some(pages) = att.page_count {
+                per_source_pages
+                    .entry(att.source.clone())
+                    .or_default()
+                    .push((row.index, pages));
+            }
+        }
         if has_problem {
             problem_row_indices.push(row.index);
         }
     }
+
+    let mut expected_pdf_pages: Option<usize> = None;
+    let mut anomaly_rows: Vec<(usize, usize)> = Vec::new();
+    for entries in per_source_pages.values() {
+        let (mode_pages, anomalies) = detect_page_count_anomalies(entries);
+        if expected_pdf_pages.is_none() {
+            expected_pdf_pages = mode_pages;
+        }
+        for (idx, pages) in anomalies {
+            anomaly_rows.push((idx, pages));
+            if !problem_row_indices.contains(&idx) {
+                problem_row_indices.push(idx);
+            }
+        }
+    }
+    problem_row_indices.sort_unstable();
+    let page_count_anomalies = anomaly_rows.len();
 
     let mut missing_fields = find_missing_fields(&mail_template.subject, &ds.headers);
     let body_src = if mail_template.is_html {
@@ -593,6 +797,20 @@ pub fn run_preflight(
     if rows_over_size > 0 {
         warnings.push(format!("{rows_over_size} fila(s) superan los 25 MB en adjuntos"));
     }
+    if page_count_anomalies > 0 {
+        let mode_txt = expected_pdf_pages
+            .map(|p| format!("{p} pág."))
+            .unwrap_or_else(|| "la moda".to_string());
+        let sample_rows: String = anomaly_rows
+            .iter()
+            .take(5)
+            .map(|(idx, p)| format!("#{idx} ({p} págs.)"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        warnings.push(format!(
+            "{page_count_anomalies} PDF(s) tienen distinto número de páginas respecto a {mode_txt}: {sample_rows}"
+        ));
+    }
     if !missing_fields.is_empty() {
         warnings.push(format!("Campos no encontrados en el Excel: {}", missing_fields.join(", ")));
     }
@@ -606,6 +824,8 @@ pub fn run_preflight(
         invalid_emails,
         rows_with_missing_attachments: rows_missing_att,
         rows_over_size_limit: rows_over_size,
+        expected_pdf_pages,
+        page_count_anomalies,
         missing_template_fields: missing_fields,
         problem_row_indices,
         estimated_seconds,

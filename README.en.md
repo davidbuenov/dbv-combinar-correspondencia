@@ -154,6 +154,12 @@ To configure your own Microsoft Entra ID `Client ID` for local builds or forks, 
 
 ---
 
+## 🙌 Acknowledgements
+
+- **Ignacio Ferro Picón** — for his valuable technical feedback incorporated in **`v3.1.0`** (PDF page-count anomaly check in Preflight and strict `panic()` validation for missing columns in Typst templates).
+
+---
+
 <p align="center">
   <strong>MIT License</strong> · © 2026 <a href="https://davidbuenov.com">David Bueno Vallejo</a> · Built with <a href="https://github.com/davidbuenov/dbv-specs-ops">dbv-specs-ops</a>
 </p>
