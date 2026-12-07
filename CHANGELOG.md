@@ -10,6 +10,15 @@ Registro de cambios exclusivo de la aplicación **DBV Combinar Correspondencia**
 
 ---
 
+## [3.1.1] — 2026-12-07
+
+### Corregido
+
+- **Modal de Ayuda integrada:** ampliado el ancho por defecto (`min(860px, 94vw)`) para evitar el recorte horizontal, hecho redimensionable (`resize: both`) y corregido el ejemplo de sintaxis condicional (`if ({{Nota}} >= 5) { ... }`).
+- **Apertura instantánea de «Acerca de»:** el modal se muestra en 0 ms y `typst_status` pasa a ejecutarse de forma asíncrona para evitar pausas de Windows Defender al lanzar `typst --version`.
+
+---
+
 ## [3.1.0] — 2026-12-07
 
 Gran mejora de experiencia de usuario, robustez de plantillas Typst/PDF, vista previa desacoplable y ayuda integrada.

@@ -10,6 +10,15 @@ Changelog exclusively for the **DBV Combinar Correspondencia** application (kept
 
 ---
 
+## [3.1.1] — 2026-12-07
+
+### Fixed
+
+- **Built-in Help modal:** widened default width (`min(860px, 94vw)`) to prevent right-side clipping, made it resizable (`resize: both`), and fixed the conditional syntax example (`if ({{Grade}} >= 5) { ... }`).
+- **Instant «About» dialog:** opens immediately (0 ms) while `typst_status` runs asynchronously so Windows Defender scanning `typst --version` never stalls the UI.
+
+---
+
 ## [3.1.0] — 2026-12-07
 
 Major UX, Typst/PDF reliability, detachable live preview, and built-in help release.

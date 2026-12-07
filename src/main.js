@@ -475,7 +475,7 @@
 
   async function openAboutModal() {
     closeAllHeaderMenus();
-    aboutVersionEl.textContent = t("about.version", { version: "3.1.0" });
+    aboutVersionEl.textContent = t("about.version", { version: "3.1.1" });
     const platEl = document.querySelector("#about-platform");
     if (platEl) {
       const ua = navigator.userAgent || "";
