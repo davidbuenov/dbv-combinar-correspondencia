@@ -1330,7 +1330,8 @@ body.native-menus .header-menu { display: none !important; }
 }
 
 .modal-card--help {
-  width: min(860px, 94vw);
+  width: min(860px, 94vw) !important;
+  max-width: min(860px, 94vw) !important;
   max-height: 85vh;
   display: flex;
   flex-direction: column;
@@ -1338,14 +1339,20 @@ body.native-menus .header-menu { display: none !important; }
 
 .help-modal-body {
   overflow-y: auto;
+  overflow-x: hidden;
   margin-top: 10px;
 }
 
 .help-layout {
   display: grid;
-  grid-template-columns: 210px 1fr;
+  grid-template-columns: 200px minmax(0, 1fr);
   gap: 16px;
   min-height: 360px;
+}
+
+.help-content {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 680px) {

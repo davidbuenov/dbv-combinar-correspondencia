@@ -113,8 +113,8 @@
           {
             h: bi("Campos combinados {{Columna}}", "Merge fields {{Column}}"),
             p: bi(
-              "Inserta campos en el asunto o en el cuerpo con un clic. También puedes usar condicionales simples como {{#if Nota >= 5}}Aprobado{{else}}Suspenso{{/if}}.",
-              "Insert fields into subject or body with one click. Simple conditionals like {{#if Grade >= 5}}Pass{{else}}Fail{{/if}} are also supported."
+              "Inserta campos en el asunto o en el cuerpo con un clic. También puedes usar condicionales simples como if ({{Nota}} >= 5) { Aprobado } else { Suspenso }.",
+              "Insert fields into subject or body with one click. Simple conditionals like if ({{Grade}} >= 5) { Pass } else { Fail } are also supported."
             ),
           },
           {

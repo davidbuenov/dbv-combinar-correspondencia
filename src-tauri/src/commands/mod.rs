@@ -203,9 +203,9 @@ pub fn load_project_file(
     Ok(project)
 }
 
-/// Comprueba disponibilidad de Typst (@spec REQ-04).
+/// Comprueba disponibilidad de Typst en hilo asíncrono para no bloquear la UI en Windows (@spec REQ-04).
 #[tauri::command]
-pub fn typst_status(app: AppHandle, custom_path: Option<String>) -> TypstStatus {
+pub async fn typst_status(app: AppHandle, custom_path: Option<String>) -> TypstStatus {
     let data_dir = app.path().app_data_dir().ok();
     check_typst_status(custom_path.as_deref(), data_dir.as_deref())
 }

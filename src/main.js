@@ -475,23 +475,33 @@
 
   async function openAboutModal() {
     closeAllHeaderMenus();
-    const version = getVersion ? await getVersion() : "3.1.0";
-    aboutVersionEl.textContent = t("about.version", { version });
+    aboutVersionEl.textContent = t("about.version", { version: "3.1.0" });
     const platEl = document.querySelector("#about-platform");
     if (platEl) {
       const ua = navigator.userAgent || "";
       platEl.textContent = ua.includes("Win") ? "windows" : ua.includes("Mac") ? "macos" : "linux";
     }
     const typstEl = document.querySelector("#about-typst");
-    if (typstEl && invoke) {
-      try {
-        const st = await invoke("typst_status", { customPath: null });
-        typstEl.textContent = st.available ? (st.version || "disponible") : "no detectado en PATH";
-      } catch (_) {
-        typstEl.textContent = "—";
-      }
+    if (typstEl) {
+      typstEl.textContent = window.dbvI18n.bi("Comprobando…", "Checking…");
     }
+    // Abre el modal al instante (0 ms) sin bloquear esperando a typst --version
     aboutModalEl.classList.remove("hidden");
+
+    if (getVersion) {
+      getVersion()
+        .then((version) => { aboutVersionEl.textContent = t("about.version", { version }); })
+        .catch(() => {});
+    }
+    if (typstEl && invoke) {
+      invoke("typst_status", { customPath: null })
+        .then((st) => {
+          typstEl.textContent = st.available ? (st.version || "disponible") : "no detectado en PATH";
+        })
+        .catch(() => {
+          typstEl.textContent = "—";
+        });
+    }
   }
 
   function handleMenuAction(actionId) {
