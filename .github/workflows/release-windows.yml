@@ -1,15 +1,10 @@
 name: Release Windows
 
-# Construye el instalador NSIS de Windows y lo adjunta como borrador de GitHub
-# Release en cada tag vX.Y.Z. Sin firma de código ni auto-actualización — ver
-# dbv-specs-ops/docs/NATIVE_APPS_RELEASE_CI.md §8 sobre por qué eso es un
-# punto de partida legítimo, y §6 sobre cómo evolucionar hacia firma/updater
-# más adelante sin romper este workflow.
+# Construye el instalador NSIS de Windows solo bajo demanda manual
+# (workflow_dispatch). Windows se distribuye oficialmente a través de Microsoft
+# Store (MSIX), por lo que este workflow no se dispara automáticamente en tags.
 
 on:
-  push:
-    tags:
-      - "v*.*.*"
   workflow_dispatch:
     inputs:
       draft:
