@@ -154,9 +154,27 @@ To configure your own Microsoft Entra ID `Client ID` for local builds or forks, 
 
 ---
 
-## 🙌 Acknowledgements
+## ✍️ Author & Credits
 
-- **Ignacio Ferro Picón** — for his valuable technical feedback incorporated in **`v3.1.0`** (PDF page-count anomaly check in Preflight and strict `panic()` validation for missing columns in Typst templates).
+### 👤 David Bueno Vallejo
+
+> Original concept, architecture, project direction, and development.
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-davidbueno-0A66C2?style=flat&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/davidbueno/)
+[![Web](https://img.shields.io/badge/Web-davidbuenov.com-4F46E5?style=flat&logo=googlechrome&logoColor=white)](https://davidbuenov.com)
+[![GitHub](https://img.shields.io/badge/GitHub-davidbuenov-181717?style=flat&logo=github&logoColor=white)](https://github.com/davidbuenov)
+
+### 👥 Contributors
+
+- **Ignacio Ferro Picón** — technical feedback in `v3.1.0` (PDF page-count anomaly check in Preflight and strict `panic()` validation for missing columns in Typst templates).
+
+### 🤖 Built with AI
+
+| Tool | Role |
+| --- | --- |
+| [**Antigravity (Gemini)**](https://deepmind.google/) · *Google DeepMind* | Full-stack development and pair programming: Rust/Tauri v2 architecture, multi-provider mail engine, Typst, PDF/AES-256/AutoFirma, UI/UX, MCP server, tests, and documentation. |
+
+> 🛠️ Built with the [**dbv-specs-ops**](https://github.com/davidbuenov/dbv-specs-ops) framework — free and open-source Spec-Driven Development.
 
 ---
 
