@@ -1331,8 +1331,12 @@ body.native-menus .header-menu { display: none !important; }
 
 .modal-card--help {
   width: min(860px, 94vw) !important;
-  max-width: min(860px, 94vw) !important;
-  max-height: 85vh;
+  max-width: 96vw !important;
+  min-width: min(520px, 94vw);
+  min-height: 360px;
+  max-height: 90vh;
+  resize: both;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
 }
