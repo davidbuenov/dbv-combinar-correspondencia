@@ -1,5 +1,9 @@
 <p align="center"><img src="src/assets/logo-dbv-dark.png" alt="DBV — David Bueno Tecnología" width="112" height="112"></p>
 
+<p align="center">
+  <strong>🇪🇸 Español</strong> · <a href="./README.en.md">🇬🇧 English</a> · <a href="./CHANGELOG.md">📋 Registro de cambios</a>
+</p>
+
 <h1 align="center">DBV Combinar Correspondencia</h1>
 
 <p align="center">
@@ -35,7 +39,7 @@ Descarga el instalador para tu sistema desde **[Releases (última versión)](htt
 
 | Sistema | Cómo instalar |
 | --- | --- |
-| 🪟 **Windows** | Descarga el instalador **`.msi` / `.exe`** desde Releases y haz doble clic *(próximamente disponible también en **Microsoft Store** con actualizaciones automáticas)*. |
+| 🪟 **Windows** | Disponible en **Microsoft Store** *(instalación en 1 clic con actualizaciones automáticas)*. |
 | 🍎 **macOS** | Descarga el paquete **`.dmg` universal** (Apple Silicon + Intel) desde Releases y arrastra la app a *Aplicaciones* *(soporte para **Homebrew** previsto)*. |
 | 🐧 **Linux** | Descarga el **`.AppImage`** (ejecutable directo sin instalar) o el paquete **`.deb`** para Ubuntu/Debian. |
 
