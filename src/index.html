@@ -169,7 +169,17 @@
                   <h2 class="card-title" data-i18n="panel.data.title">1. Fuente de datos (Excel / CSV)</h2>
                   <p class="card-desc" data-i18n="panel.data.desc">Carga un libro Excel (.xlsx/.xls/.ods) o un archivo CSV para seleccionar destinatarios y columnas combinables.</p>
                 </div>
-                <button type="button" id="btn-open-data" class="btn-primary" data-i18n="panel.data.action">Abrir Excel / CSV…</button>
+                <div class="card-header-actions">
+                  <button
+                    type="button"
+                    id="btn-reload-data"
+                    class="btn-secondary hidden"
+                    data-i18n="panel.data.reload"
+                    data-i18n-title="panel.data.reloadTitle"
+                    title="Recargar el archivo Excel / CSV actual desde disco"
+                  >🔄 Actualizar</button>
+                  <button type="button" id="btn-open-data" class="btn-primary" data-i18n="panel.data.action">Abrir Excel / CSV…</button>
+                </div>
               </div>
               <div id="data-view-root"></div>
             </div>
@@ -320,7 +330,7 @@
             <img src="assets/logo-dbv-dark.png" alt="DBV" class="about-logo" width="44" height="44" />
             <div>
               <h3 id="about-title" data-i18n="app.title">DBV Combinar Correspondencia</h3>
-              <p id="about-version" class="about-version">Versión 3.1.1</p>
+              <p id="about-version" class="about-version">Versión 3.1.2</p>
             </div>
           </div>
           <button type="button" id="about-close" class="btn-icon" data-i18n-title="action.close" title="Cerrar">✕</button>

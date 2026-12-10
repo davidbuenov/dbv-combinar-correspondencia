@@ -11,7 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Descargar-v3.0.1-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Descargar v3.0.1"></a>
+  <a href="https://apps.microsoft.com/detail/9n26qd2h46zz?hl=es-ES&gl=ES"><img src="https://img.shields.io/badge/Microsoft_Store-Windows_10_%2F_11-0078D7?style=for-the-badge&logo=windows&logoColor=white" alt="Descargar en Microsoft Store"></a>
+  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Descargar-v3.1.2-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Descargar v3.1.2"></a>
   <a href="https://davidbuenov.github.io/dbv-combinar-correspondencia/"><img src="https://img.shields.io/badge/Web_oficial-github.io-0f172a?style=for-the-badge" alt="Web oficial"></a>
   <a href="./docs/manual/manual-es.pdf"><img src="https://img.shields.io/badge/Manual_PDF-Español-1d4ed8?style=for-the-badge" alt="Manual PDF Español"></a>
   <a href="./docs/manual/manual-en.pdf"><img src="https://img.shields.io/badge/User_Manual-English-059669?style=for-the-badge" alt="User Manual English"></a>
@@ -39,7 +40,7 @@ Descarga el instalador para tu sistema desde **[Releases (última versión)](htt
 
 | Sistema | Cómo instalar |
 | --- | --- |
-| 🪟 **Windows** | Disponible en **Microsoft Store** *(instalación en 1 clic con actualizaciones automáticas)*. |
+| 🪟 **Windows** | Descarga gratis desde **[Microsoft Store](https://apps.microsoft.com/detail/9n26qd2h46zz?hl=es-ES&gl=ES)** *(instalación en 1 clic con actualizaciones automáticas)*. |
 | 🍎 **macOS** | Instala con **Homebrew** o descarga el **`.dmg` universal** (Apple Silicon + Intel) desde [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest) *(ver nota de Gatekeeper abajo)*. |
 | 🐧 **Linux** | Descarga el **`.AppImage`** (ejecutable directo sin instalar) o el paquete **`.deb`** para Ubuntu/Debian. |
 

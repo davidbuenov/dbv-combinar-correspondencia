@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [3.1.2] - 2026-12-10
+
+### Fixed
+- **Permiso ACL y cierre limpio de ventanas secundarias (`Archivo → Salir` y `Archivo → Cerrar proyecto`):** añadido `"core:window:allow-close"` en `src-tauri/capabilities/default.json`, cierre automático de ventanas auxiliares (como la previsualización desacoplada `typst-preview`) al destruirse la ventana principal (`WindowEvent::Destroyed`), y comando `close_typst_preview_window` al cerrar el proyecto actual.
+- **Avisos amigables en Paso 2 (plantillas Typst):** sustituido el bloque rojo con `stderr` crudo por avisos calmados y accionables en [docsView.js](src/views/docsView.js) (`classifyTemplateError` + `.template-notice`) que detectan campos inexistentes en el Excel/CSV abierto (sugiriendo las columnas disponibles), ausencia de datos, falta de Typst o archivos externos no encontrados, y muestran un desplegable técnico para revisar errores no identificados.
+- **Botón «🔄 Actualizar» en Paso 1 (`1. Datos`):** añadido junto a «Abrir Excel / CSV…» (visible solo cuando hay un archivo cargado) para recargar el Excel/CSV actual desde disco conservando la hoja y columna de email activas sin tener que volver a seleccionarlo.
+- **Typst en Microsoft Store (MSIX) — `input file not found` resuelto:** `compile_row_to_svg_pages` y `compile_row_to_pdf` ahora pasan el fuente `.typ` a `typst compile` por `stdin` (`-`) sin crear ficheros temporales `.dbv-mailmerge-*-tmp.typ`, resuelven la ruta física real (`canonicalize` sin prefijo `\\?\`) para `svg-preview` y `--root`, usan directorios temporales únicos con limpieza RAII (`TempDirGuard`), ocultan la consola en Windows (`CREATE_NO_WINDOW`) y descartan respuestas SVG obsoletas en el frontend (`svgPreviewReqId`).
+
+---
+
 ## [3.0.1] - 2026-12-07
 
 ### Fixed

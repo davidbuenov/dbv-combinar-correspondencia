@@ -38,13 +38,12 @@ Características principales:
 ## Novedades de esta versión
 
 ```text
-v3.1.0 — Vista previa desacoplada, control de páginas PDF, Typst modular y ayuda integrada:
-• Control automático de número de páginas por PDF en Preflight (avisa si un nombre largo desborda un diploma o carta a una segunda página).
-• Vista previa SVG en vivo en el Paso 2 (Modo Visual y Typst) con navegación documento a documento (◀ #1/N ▶), zoom local y ventana nativa desacoplable para otro monitor.
-• Plantillas Typst modulares (style.typ) con preámbulo estricto automático (evita PDFs enviados con [Nombre]), botón «Editar en DBV Typst Editor» y nueva plantilla Word de ejemplo.
-• Herramientas PDF reorganizadas en 3 pestañas claras (Dividir, Cifrar AES-256, AutoFirma), validación de nombres de archivo multiplataforma y botón «Probar fila #1».
-• Vista previa «ABC» de resultados directamente en el editor de correo (como en Word), adjuntos activos separados con aviso anti-olvido y apertura de adjuntos en 1 clic en el Paso 4.
-• Historial de los 5 proyectos recientes, modal editable de Cuentas de correo en Preferencias, menú Herramientas renovado y Ayuda integrada bilingüe (? / F1).
+v3.1.2 — Corrección de Typst en Microsoft Store, cierre limpio y mejoras en Pasos 1 y 2:
+• Corregido el error «input file not found» en la vista previa y compilación de Typst dentro del paquete de Microsoft Store (MSIX) pasando la plantilla por stdin y resolviendo rutas físicas reales.
+• Corregido el permiso de cierre al pulsar «Archivo → Salir» y cierre automático de la ventana desacoplada de vista previa al salir o cerrar el proyecto.
+• Avisos amigables en el Paso 2 cuando falta una columna en el Excel/CSV (sugiriendo tus columnas disponibles) o ante errores de plantilla.
+• Nuevo botón «Actualizar» en el Paso 1 (Datos) para recargar cambios del Excel/CSV desde disco sin tener que volver a abrirlo.
+• Incluye todas las novedades de v3.1.0 / v3.1.1 (vista previa desacoplable, control de páginas PDF, Typst modular, modal de Ayuda redimensionable y «Acerca de» instantáneo).
 ```
 
 ---

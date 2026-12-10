@@ -10,6 +10,20 @@ Registro de cambios exclusivo de la aplicación **DBV Combinar Correspondencia**
 
 ---
 
+## [3.1.2] — 2026-12-10
+
+### Corregido
+
+- **Typst en Microsoft Store (MSIX — `input file not found`):** la vista previa SVG y la compilación de PDFs ahora alimentan a `typst compile` por `stdin` (`-`) sin crear ficheros temporales `.dbv-mailmerge-*-tmp.typ`, resuelven la ruta física real en disco (`canonicalize` sin prefijo `\\?\`) para evitar desajustes con la virtualización VFS de MSIX, usan carpetas temporales únicas con limpieza RAII y descartan respuestas SVG obsoletas en el frontend.
+- **Permiso ACL y cierre limpio de ventanas secundarias (`Archivo → Salir` y `Cerrar proyecto`):** añadido `"core:window:allow-close"` en `capabilities/default.json` para eliminar el error `Command plugin:window|close not allowed by ACL`, cierre automático de la ventana desacoplada de previsualización (`typst-preview`) al cerrar la ventana principal y cierre limpio al ejecutar *Archivo → Cerrar proyecto*.
+
+### Mejorado
+
+- **Avisos amigables en Paso 2 (plantillas Typst):** sustituido el bloque rojo con `stderr` crudo por avisos calmados y accionables que identifican campos inexistentes en el Excel/CSV abierto (sugiriendo las columnas disponibles), falta de datos, falta de Typst o archivos externos no encontrados, y muestran un desplegable técnico para revisar errores no identificados.
+- **Botón «🔄 Actualizar» en Paso 1 (`1. Datos`):** visible junto a «Abrir Excel / CSV…» cuando hay un archivo cargado para recargar los datos desde disco conservando la hoja activa y la columna de correo sin volver a seleccionar el fichero.
+
+---
+
 ## [3.1.1] — 2026-12-07
 
 ### Corregido

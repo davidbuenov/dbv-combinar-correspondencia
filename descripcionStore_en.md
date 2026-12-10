@@ -38,13 +38,12 @@ Key Features:
 ## What's new in this version
 
 ```text
-v3.1.0 — Detachable live preview, PDF page-count check, modular Typst & built-in help:
-• Automatic PDF page-count check in Preflight (flags any PDF that overflows onto a second page due to a long name or address).
-• Live SVG preview in Step 2 (Visual & Typst modes) with document navigation (◀ #1/N ▶), local zoom, and a detachable native OS window for a second monitor.
-• Modular Typst templates (style.typ) with silent strict mode (prevents letters sent with [Name]), «Edit in DBV Typst Editor» integration, and a new sample Word diploma template.
-• Optional PDF Tools redesigned in 3 clear tabs (Split, AES-256 Encrypt, AutoFirma), cross-platform filename validation, and «Test row #1».
-• Word-style «ABC» Preview Results inside the email editor, clearly separated Active Attachments with unadded-pattern warning, and 1-click attachment open in Step 4.
-• 5 recent projects list, editable Mail Accounts modal in Preferences, refreshed Tools menu, and bilingual Built-in Help (? / F1).
+v3.1.2 — Microsoft Store Typst fix, clean shutdown, and Step 1 & 2 UX polish:
+• Fixed «input file not found» during Typst live preview and PDF generation in the Microsoft Store (MSIX) package by piping templates via stdin and resolving physical disk paths.
+• Fixed ACL permission on «File → Quit» and automatic cleanup of detached preview windows when closing the app or project.
+• Calm, actionable notices in Step 2 when a template field is missing from the loaded Excel/CSV (suggesting your available columns) or when template errors occur.
+• New «Refresh» button in Step 1 (Data) to reload Excel/CSV edits from disk without re-picking the file.
+• Includes all v3.1.0 / v3.1.1 features (detachable live preview, PDF page-count check, modular Typst, resizable Help modal, and instant About dialog).
 ```
 
 ---

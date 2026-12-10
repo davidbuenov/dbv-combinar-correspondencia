@@ -58,7 +58,16 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(state::AppState::default())
-        .manage(native_menu::NativeMenuState::default());
+        .manage(native_menu::NativeMenuState::default())
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                for (label, secondary) in window.app_handle().webview_windows() {
+                    if label != "main" {
+                        let _ = secondary.destroy();
+                    }
+                }
+            }
+        });
 
     #[cfg(desktop)]
     {
@@ -98,6 +107,7 @@ pub fn run() {
             commands::typst_preview_svg,
             commands::open_typst_preview_window,
             commands::sync_typst_preview_window,
+            commands::close_typst_preview_window,
             commands::get_typst_preview_pages,
             commands::typst_preview_command,
             commands::open_in_typst_editor,

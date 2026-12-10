@@ -42,6 +42,7 @@
   let svgBlobUrls = [];
   let svgPreviewError = "";
   let svgPreviewLoading = false;
+  let svgPreviewReqId = 0;
   let svgZoom = 100; // porcentaje 50..250 solo para la vista previa SVG
   let previewRowOffset = 0;
 
@@ -167,6 +168,163 @@
 
   const DBV_TYPST_EDITOR_URL = "https://github.com/davidbuenov/dbv-typst-editor/releases";
 
+  /**
+   * Clasifica errores técnicos de compilación/vista previa en avisos calmados y accionables (@spec REQ-15, REQ-16).
+   * @param {unknown} rawError
+   * @param {string[]} [availableHeaders]
+   */
+  function classifyTemplateError(rawError, availableHeaders = headers) {
+    const raw = String(rawError || "").trim();
+    const cols = Array.isArray(availableHeaders) ? availableHeaders.filter(Boolean) : [];
+    const colsPreview = cols.length
+      ? cols.slice(0, 8).map((c) => `{{${c}}}`).join(", ") + (cols.length > 8 ? "…" : "")
+      : "";
+
+    let result = {
+      kind: "unknown",
+      tone: "warn",
+      title: bi(
+        "No se pudo generar la vista previa con la plantilla actual",
+        "Could not generate the preview with the current template"
+      ),
+      detail: bi(
+        "Revisa el detalle del error para localizar el problema en la plantilla.",
+        "Review the error details below to locate the issue in the template."
+      ),
+      hint: "",
+      raw,
+    };
+
+    const missingMatch =
+      raw.match(/Missing column in data:\s*([^"\r\n]+)/i) ||
+      raw.match(/dictionary does not contain key\s+"([^"]+)"/i) ||
+      raw.match(/columna\s+[«"']([^»"']+)[»"']\s+no existe/i);
+
+    if (missingMatch) {
+      const colName = missingMatch[1].trim();
+      result = {
+        kind: "missing-column",
+        tone: "info",
+        title: bi(
+          `El campo {{${colName}}} no está en el archivo de datos`,
+          `The field {{${colName}}} is not in the opened data file`
+        ),
+        detail: bi(
+          `La plantilla usa «${colName}», pero el Excel/CSV abierto no tiene ninguna columna con ese nombre.`,
+          `The template uses "${colName}", but the opened Excel/CSV has no column with that name.`
+        ),
+        hint: colsPreview
+          ? bi(
+              `Puedes sustituirlo en la plantilla por alguna de tus columnas disponibles: ${colsPreview}`,
+              `You can replace it in the template with one of your available columns: ${colsPreview}`
+            )
+          : bi(
+              "Revisa los nombres de columna en el Paso 1 o ajusta el nombre del campo en la plantilla.",
+              "Check the column names in Step 1 or adjust the field name in the template."
+            ),
+        raw,
+      };
+    } else if (/no hay datos|sin filas|no data|no rows|dataset vacío/i.test(raw)) {
+      result = {
+        kind: "no-data",
+        tone: "info",
+        title: bi(
+          "Aún no hay datos cargados para previsualizar",
+          "No data loaded yet for preview"
+        ),
+        detail: bi(
+          "Carga un archivo Excel o CSV en el Paso 1 para ver cómo queda tu documento con datos reales.",
+          "Load an Excel or CSV file in Step 1 to see how your document looks with real data."
+        ),
+        hint: "",
+        raw,
+      };
+    } else if (/no se encontró.*typst|typst.*not found|program not found|executable.*typst/i.test(raw)) {
+      result = {
+        kind: "typst-missing",
+        tone: "info",
+        title: bi(
+          "Typst no está disponible en este equipo",
+          "Typst is not available on this computer"
+        ),
+        detail: bi(
+          "Para previsualizar y compilar PDFs desde plantillas Typst necesitas tener Typst instalado o configurado.",
+          "To preview and compile PDFs from Typst templates, Typst needs to be installed or configured."
+        ),
+        hint: bi(
+          "Comprueba el indicador de Typst en la parte superior o utiliza una plantilla Word (.docx).",
+          "Check the Typst indicator above or use a Word (.docx) template."
+        ),
+        raw,
+      };
+    } else if (/file not found|no such file|el sistema no puede encontrar el archivo/i.test(raw)) {
+      const fileMatch = raw.match(/file not found\s*\(searched at\s+([^)]+)\)/i);
+      const missingFile = fileMatch ? fileMatch[1].trim() : "";
+      result = {
+        kind: "file-not-found",
+        tone: "warn",
+        title: bi(
+          "Falta un archivo referenciado por la plantilla",
+          "A file referenced by the template was not found"
+        ),
+        detail: missingFile
+          ? bi(
+              `La plantilla intenta cargar «${missingFile}», pero no se ha encontrado en esa ruta.`,
+              `The template tries to load "${missingFile}", but it could not be found at that path.`
+            )
+          : bi(
+              "La plantilla hace referencia a una imagen o módulo auxiliar que no está en la carpeta de la plantilla.",
+              "The template references an image or helper module that is not in the template folder."
+            ),
+        hint: bi(
+          "Comprueba que las imágenes y archivos auxiliares estén en la misma carpeta que el .typ principal.",
+          "Make sure images and helper files are in the same folder as the main .typ file."
+        ),
+        raw,
+      };
+    }
+
+    return result;
+  }
+
+  function buildFriendlyErrorBox(rawError) {
+    const info = classifyTemplateError(rawError);
+    const box = document.createElement("div");
+    box.className = `template-notice template-notice--${info.tone}`;
+    box.dataset.errorKind = info.kind;
+
+    const title = document.createElement("div");
+    title.className = "template-notice-title";
+    title.textContent = info.title;
+    box.append(title);
+
+    const detail = document.createElement("p");
+    detail.className = "template-notice-detail";
+    detail.textContent = info.detail;
+    box.append(detail);
+
+    if (info.hint) {
+      const hint = document.createElement("p");
+      hint.className = "template-notice-hint";
+      hint.textContent = info.hint;
+      box.append(hint);
+    }
+
+    if (info.raw) {
+      const tech = document.createElement("details");
+      tech.className = "template-notice-raw";
+      tech.open = info.kind === "unknown";
+      const sum = document.createElement("summary");
+      sum.textContent = bi("Ver detalle técnico", "Show technical details");
+      const pre = document.createElement("pre");
+      pre.textContent = info.raw;
+      tech.append(sum, pre);
+      box.append(tech);
+    }
+
+    return box;
+  }
+
   async function refreshSvgPreview() {
     const inv = invoke();
     if (!inv || editorMode === "docx") return;
@@ -176,27 +334,33 @@
     if (totalRows > 0 && previewRowOffset >= totalRows) {
       previewRowOffset = totalRows - 1;
     }
+    const reqId = ++svgPreviewReqId;
     svgPreviewLoading = true;
     svgPreviewError = "";
     render();
     try {
-      svgPreviewPages = await inv("typst_preview_svg", {
+      const pages = await inv("typst_preview_svg", {
         templateSource: source,
         customPath: null,
         templateRoot: editorMode === "typst" && externalTypstRoot ? externalTypstRoot : null,
         rowOffset: previewRowOffset,
       });
+      if (reqId !== svgPreviewReqId) return;
+      svgPreviewPages = pages;
       await inv("sync_typst_preview_window", {
         pages: svgPreviewPages,
         rowOffset: previewRowOffset,
         totalRows: getSelectedRowCount(),
       }).catch(() => {});
     } catch (err) {
+      if (reqId !== svgPreviewReqId) return;
       svgPreviewPages = [];
       svgPreviewError = String(err);
     } finally {
-      svgPreviewLoading = false;
-      render();
+      if (reqId === svgPreviewReqId) {
+        svgPreviewLoading = false;
+        render();
+      }
     }
   }
 
@@ -611,10 +775,7 @@ ${bodyTyp}
       attachWheelZoom(previewBody);
       clearSvgBlobUrls();
       if (svgPreviewError) {
-        const errBox = document.createElement("div");
-        errBox.className = "alert-box alert-box--error";
-        errBox.textContent = svgPreviewError;
-        previewBody.append(errBox);
+        previewBody.append(buildFriendlyErrorBox(svgPreviewError));
       } else if (svgPreviewPages.length) {
         buildSvgPagesInto(previewBody);
       } else {
@@ -1101,12 +1262,16 @@ ${bodyTyp}
           };
           await openInOs(first.outputPath);
         } else {
-          lastGenSummary = { tone: "error", text: first?.error || bi("Error compilando fila #1.", "Error compiling row #1.") };
-          window.dbvApp?.showToast(lastGenSummary.text, "error");
+          const info = classifyTemplateError(first?.error || bi("Error compilando fila #1.", "Error compiling row #1."));
+          const friendlyText = info.hint ? `${info.title}. ${info.hint}` : `${info.title}. ${info.detail}`;
+          lastGenSummary = { tone: info.kind === "unknown" ? "error" : "warn", text: friendlyText };
+          window.dbvApp?.showToast(info.title, info.kind === "unknown" ? "error" : "info");
         }
       } catch (err) {
-        lastGenSummary = { tone: "error", text: String(err) };
-        window.dbvApp?.showToast(String(err), "error");
+        const info = classifyTemplateError(err);
+        const friendlyText = info.hint ? `${info.title}. ${info.hint}` : `${info.title}. ${info.detail}`;
+        lastGenSummary = { tone: info.kind === "unknown" ? "error" : "warn", text: friendlyText };
+        window.dbvApp?.showToast(info.title, info.kind === "unknown" ? "error" : "info");
       } finally {
         isGenerating = false;
         render();
@@ -1153,8 +1318,10 @@ ${bodyTyp}
         };
         window.dbvApp?.showToast(lastGenSummary.text);
       } catch (err) {
-        lastGenSummary = { tone: "error", text: String(err) };
-        window.dbvApp?.showToast(String(err), "error");
+        const info = classifyTemplateError(err);
+        const friendlyText = info.hint ? `${info.title}. ${info.hint}` : `${info.title}. ${info.detail}`;
+        lastGenSummary = { tone: info.kind === "unknown" ? "error" : "warn", text: friendlyText };
+        window.dbvApp?.showToast(info.title, info.kind === "unknown" ? "error" : "info");
       } finally {
         isGenerating = false;
         render();
@@ -1622,5 +1789,14 @@ ${bodyTyp}
     refreshTypstStatus();
   }
 
-  window.dbvDocsView = { init, setHeaders, getTypstSource, setTypstSource, getMode, openPdfToolTab, onStepEnter };
+  window.dbvDocsView = {
+    init,
+    setHeaders,
+    getTypstSource,
+    setTypstSource,
+    getMode,
+    openPdfToolTab,
+    onStepEnter,
+    classifyTemplateError,
+  };
 })();

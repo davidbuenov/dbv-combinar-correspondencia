@@ -22,6 +22,8 @@ describe("v3.1.0 features (REQ-16..REQ-20)", () => {
   beforeEach(() => {
     localStorage.clear();
     document.body.innerHTML = `
+      <button id="btn-reload-data" class="hidden"></button>
+      <button id="btn-open-data"></button>
       <div id="data-view-root"></div>
       <div id="mail-view-root"></div>
       <div id="help-modal" class="hidden">
@@ -34,6 +36,7 @@ describe("v3.1.0 features (REQ-16..REQ-20)", () => {
     loadScript("src/filenameGuard.js");
     loadScript("src/views/richEditor.js");
     loadScript("src/views/dataView.js");
+    loadScript("src/views/docsView.js");
     loadScript("src/views/mailView.js");
     loadScript("src/views/helpDialog.js");
   });
@@ -122,5 +125,93 @@ describe("v3.1.0 features (REQ-16..REQ-20)", () => {
     inp.dispatchEvent(new Event("input"));
     expect(btn1.disabled).toBe(false);
     expect(btn2.disabled).toBe(false);
+  });
+
+  /** @spec REQ-18 */
+  it("grants core:window:allow-close in Tauri default capability for File -> Quit", () => {
+    const cap = JSON.parse(
+      fs.readFileSync(path.join(ROOT, "src-tauri/capabilities/default.json"), "utf8"),
+    );
+    expect(cap.permissions).toContain("core:window:allow-close");
+    expect(cap.permissions).toContain("core:window:allow-destroy");
+    expect(cap.permissions).toContain("core:window:allow-set-always-on-top");
+  });
+
+  /** @spec REQ-15, REQ-16 */
+  it("classifies Step 2 template errors into calm friendly notices for known issues and review guidance for unknown ones", () => {
+    const missing = window.dbvDocsView.classifyTemplateError(
+      'error de compilación Typst: error: panicked with: "Missing column in data: Nombre"',
+      ["Alumno", "Email", "Calificacion"],
+    );
+    expect(missing.kind).toBe("missing-column");
+    expect(missing.tone).toBe("info");
+    expect(missing.title).toContain("{{Nombre}}");
+    expect(missing.hint).toContain("{{Alumno}}");
+    expect(missing.hint).toContain("{{Calificacion}}");
+
+    const fileMissing = window.dbvDocsView.classifyTemplateError(
+      "error: file not found (searched at logo.png)",
+      ["Alumno"],
+    );
+    expect(fileMissing.kind).toBe("file-not-found");
+    expect(fileMissing.detail).toContain("logo.png");
+
+    const unknown = window.dbvDocsView.classifyTemplateError(
+      "error: unclosed delimiter at line 12",
+      ["Alumno"],
+    );
+    expect(unknown.kind).toBe("unknown");
+    expect(unknown.tone).toBe("warn");
+    expect(unknown.detail).toMatch(/Revisa|Review/i);
+    expect(unknown.raw).toContain("unclosed delimiter");
+  });
+
+  /** @spec REQ-01 */
+  it("shows the reload button only when an Excel/CSV is loaded and refreshes data from disk", async () => {
+    const calls = [];
+    let callCount = 0;
+    window.__TAURI__ = {
+      core: {
+        invoke: async (cmd, args) => {
+          calls.push({ cmd, args });
+          if (cmd === "load_data_file") {
+            callCount += 1;
+            return {
+              sourcePath: args.path,
+              sheets: ["Hoja1", "Hoja2"],
+              activeSheet: args.sheet || "Hoja1",
+              headers: ["Nombre", "Email"],
+              emailColumn: "Email",
+              rows: [
+                {
+                  index: 1,
+                  selected: true,
+                  emailValid: true,
+                  values: { Nombre: callCount === 1 ? "Ana" : "Ana Actualizada", Email: "ana@example.com" },
+                },
+              ],
+            };
+          }
+          return null;
+        },
+      },
+    };
+
+    const reloadBtn = document.querySelector("#btn-reload-data");
+    window.dbvDataView.init();
+    expect(reloadBtn.classList.contains("hidden")).toBe(true);
+
+    await window.dbvDataView.loadFile("C:/datos/alumnos.xlsx", "Hoja2");
+    expect(reloadBtn.classList.contains("hidden")).toBe(false);
+    expect(window.dbvDataView.getDataset().rows[0].values.Nombre).toBe("Ana");
+
+    await window.dbvDataView.reloadCurrentFile();
+    expect(calls.filter((c) => c.cmd === "load_data_file").length).toBe(2);
+    expect(calls[1].args).toEqual({ path: "C:/datos/alumnos.xlsx", sheet: "Hoja2" });
+    expect(window.dbvDataView.getDataset().rows[0].values.Nombre).toBe("Ana Actualizada");
+
+    await window.dbvDataView.reset();
+    expect(reloadBtn.classList.contains("hidden")).toBe(true);
+    delete window.__TAURI__;
   });
 });

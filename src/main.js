@@ -475,7 +475,7 @@
 
   async function openAboutModal() {
     closeAllHeaderMenus();
-    aboutVersionEl.textContent = t("about.version", { version: "3.1.1" });
+    aboutVersionEl.textContent = t("about.version", { version: "3.1.2" });
     const platEl = document.querySelector("#about-platform");
     if (platEl) {
       const ua = navigator.userAgent || "";
@@ -552,6 +552,9 @@
     }
     await window.dbvDataView?.reset?.();
     window.dbvMailView?.reset?.();
+    if (invoke) {
+      await invoke("close_typst_preview_window").catch(() => {});
+    }
     setDirty(false);
     await goToStep(1);
     showToast(window.dbvI18n.bi("Proyecto cerrado.", "Project closed."));

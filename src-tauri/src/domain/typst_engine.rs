@@ -8,13 +8,81 @@
 // @spec REQ-04, REQ-14, REQ-15
 
 use std::collections::HashMap;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 
 use super::pdf_ops::count_pdf_pages;
 use super::template::render_template;
+
+static PREVIEW_DIR_SEQ: AtomicU64 = AtomicU64::new(1);
+
+/// Limpieza RAII de carpetas temporales únicas de compilación Typst (@spec REQ-15).
+struct TempDirGuard(PathBuf);
+
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Elimina el prefijo verbatim `\\?\` de Windows para pasar rutas limpias a procesos externos como `typst` (@spec REQ-15).
+#[cfg(windows)]
+fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+    let raw = path.to_string_lossy();
+    let result = if let Some(unc) = raw.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{unc}"))
+    } else if let Some(rest) = raw.strip_prefix(r"\\?\") {
+        PathBuf::from(rest)
+    } else {
+        path
+    };
+    result
+}
+
+#[cfg(not(windows))]
+fn strip_windows_verbatim_prefix(path: PathBuf) -> PathBuf {
+    path
+}
+
+/// Resuelve la ruta física real en disco para evitar desajustes VFS de MSIX (`AppData\Roaming` vs `LocalCache\Roaming`)
+/// al invocar `typst` como proceso externo (@spec REQ-04, REQ-15).
+fn resolve_physical_path(path: &Path) -> PathBuf {
+    let result = match std::fs::canonicalize(path) {
+        Ok(canon) => strip_windows_verbatim_prefix(canon),
+        Err(_) => path.to_path_buf(),
+    };
+    result
+}
+
+/// Ejecuta `typst` alimentando el código fuente por `stdin` (`-`), eliminando ficheros `.typ` temporales en disco
+/// vulnerables a la virtualización VFS de MSIX y a carreras entre compilaciones concurrentes (@spec REQ-04, REQ-15).
+fn run_typst_with_stdin(mut cmd: Command, source: &str) -> Result<std::process::Output, String> {
+    cmd.stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("no se pudo ejecutar typst: {e}"))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(source.as_bytes())
+            .map_err(|e| format!("no se pudo enviar la plantilla a typst por stdin: {e}"))?;
+    }
+    let output = child
+        .wait_with_output()
+        .map_err(|e| format!("error esperando a typst: {e}"))?;
+    Ok(output)
+}
 
 /// Preámbulo Typst inyectado silenciosamente en modo lote estricto (@spec REQ-15).
 /// Cuando la app pasa `--input data=<json>`, una clave faltante dispara `panic(...)`
@@ -283,49 +351,39 @@ pub fn compile_row_to_svg_pages(
     if template_source.trim().is_empty() {
         return Err("la plantilla Typst está vacía".to_string());
     }
-    let effective_dir = template_root
-        .filter(|p| p.is_dir())
-        .unwrap_or(work_dir);
-    std::fs::create_dir_all(effective_dir)
-        .map_err(|e| format!("no se pudo crear la carpeta temporal de Typst: {e}"))?;
 
-    let svg_dir = work_dir.join("svg-preview");
-    let _ = std::fs::remove_dir_all(&svg_dir);
+    let seq = PREVIEW_DIR_SEQ.fetch_add(1, Ordering::Relaxed);
+    let svg_dir = work_dir.join(format!("svg-preview-{}-{seq}", std::process::id()));
     std::fs::create_dir_all(&svg_dir)
         .map_err(|e| format!("no se pudo crear la carpeta temporal SVG: {e}"))?;
+    let real_svg_dir = resolve_physical_path(&svg_dir);
+    let _svg_guard = TempDirGuard(real_svg_dir.clone());
 
-    let tpl_path = effective_dir.join(".dbv-mailmerge-preview-tmp.typ");
+    let real_root = template_root
+        .filter(|p| p.is_dir())
+        .map(resolve_physical_path);
     let effective_source = inject_strict_preamble_if_needed(template_source);
-    std::fs::write(&tpl_path, effective_source)
-        .map_err(|e| format!("no se pudo escribir la plantilla temporal: {e}"))?;
 
-    let out_pattern = svg_dir.join("page-{0p}.svg");
+    let out_pattern = real_svg_dir.join("page-{0p}.svg");
     let mut cmd = Command::new(binary);
     cmd.arg("compile").arg("--format").arg("svg");
-    if let Some(root) = template_root.filter(|p| p.is_dir()) {
-        cmd.arg("--root").arg(root);
+    if let Some(ref root) = real_root {
+        cmd.arg("--root").arg(root).current_dir(root);
     }
     if let Some(values) = row_values {
         let json_data = serde_json::to_string(values)
             .map_err(|e| format!("no se pudo serializar la fila para Typst: {e}"))?;
         cmd.arg("--input").arg(format!("data={json_data}"));
     }
-    let output = cmd
-        .arg(&tpl_path)
-        .arg(&out_pattern)
-        .output()
-        .map_err(|e| format!("no se pudo ejecutar typst: {e}"));
-
-    let _ = std::fs::remove_file(&tpl_path);
-    let output = output?;
+    cmd.arg("-").arg(&out_pattern);
+    let output = run_typst_with_stdin(cmd, &effective_source)?;
 
     if !output.status.success() {
-        let _ = std::fs::remove_dir_all(&svg_dir);
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         return Err(format!("error de compilación Typst: {stderr}"));
     }
 
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&svg_dir)
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&real_svg_dir)
         .map_err(|e| format!("no se pudo leer los SVG generados: {e}"))?
         .filter_map(|e| e.ok().map(|x| x.path()))
         .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("svg"))
@@ -338,7 +396,6 @@ pub fn compile_row_to_svg_pages(
             pages.push(svg);
         }
     }
-    let _ = std::fs::remove_dir_all(&svg_dir);
     Ok(pages)
 }
 
@@ -440,7 +497,7 @@ pub fn compile_row_to_pdf(
     template_source: &str,
     row_values: &HashMap<String, String>,
     output_pdf: &Path,
-    work_dir: &Path,
+    _work_dir: &Path,
     template_root: Option<&Path>,
 ) -> Result<(), String> {
     if template_source.trim().is_empty() {
@@ -451,35 +508,28 @@ pub fn compile_row_to_pdf(
             .map_err(|e| format!("no se pudo crear la carpeta de salida PDF: {e}"))?;
     }
 
-    let effective_dir = template_root
+    let real_output_pdf = match (output_pdf.parent(), output_pdf.file_name()) {
+        (Some(parent), Some(name)) => resolve_physical_path(parent).join(name),
+        _ => output_pdf.to_path_buf(),
+    };
+    let real_root = template_root
         .filter(|p| p.is_dir())
-        .unwrap_or(work_dir);
-    std::fs::create_dir_all(effective_dir)
-        .map_err(|e| format!("no se pudo crear la carpeta temporal de Typst: {e}"))?;
-
-    let tpl_path = effective_dir.join(".dbv-mailmerge-tmp.typ");
+        .map(resolve_physical_path);
     let effective_source = inject_strict_preamble_if_needed(template_source);
-    std::fs::write(&tpl_path, effective_source)
-        .map_err(|e| format!("no se pudo escribir la plantilla temporal: {e}"))?;
 
     let json_data = serde_json::to_string(row_values)
         .map_err(|e| format!("no se pudo serializar la fila para Typst: {e}"))?;
 
     let mut cmd = Command::new(binary);
     cmd.arg("compile");
-    if let Some(root) = template_root.filter(|p| p.is_dir()) {
-        cmd.arg("--root").arg(root);
+    if let Some(ref root) = real_root {
+        cmd.arg("--root").arg(root).current_dir(root);
     }
-    let output = cmd
-        .arg("--input")
+    cmd.arg("--input")
         .arg(format!("data={json_data}"))
-        .arg(&tpl_path)
-        .arg(output_pdf)
-        .output()
-        .map_err(|e| format!("no se pudo ejecutar typst: {e}"));
-
-    let _ = std::fs::remove_file(&tpl_path);
-    let output = output?;
+        .arg("-")
+        .arg(&real_output_pdf);
+    let output = run_typst_with_stdin(cmd, &effective_source)?;
 
     let result = if output.status.success() {
         Ok(())
@@ -620,5 +670,61 @@ mod tests {
         .unwrap();
         assert_eq!(pages.len(), 1);
         assert!(pages[0].contains("<svg"));
+    }
+
+    /// @spec REQ-15
+    #[test]
+    fn compiles_modular_template_via_stdin_without_temp_typ_files_and_supports_concurrency() {
+        let status = check_typst_status(None, None);
+        if !status.available {
+            return;
+        }
+        let root_dir = tempfile::tempdir().unwrap();
+        let work_dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root_dir.path().join("style.typ"),
+            "#let saludar(n) = [Hola *#n*]",
+        )
+        .unwrap();
+        let tpl = "#import \"style.typ\": saludar\n#saludar(campo(\"Nombre\"))";
+
+        let bin = PathBuf::from(&status.binary_path);
+        let root_a = root_dir.path().to_path_buf();
+        let work_a = work_dir.path().to_path_buf();
+        let bin_a = bin.clone();
+        let handle_a = std::thread::spawn(move || {
+            let mut row = HashMap::new();
+            row.insert("Nombre".to_string(), "Ana".to_string());
+            compile_row_to_svg_pages(&bin_a, tpl, Some(&row), &work_a, Some(&root_a))
+        });
+
+        let mut row_b = HashMap::new();
+        row_b.insert("Nombre".to_string(), "Luis".to_string());
+        let pages_b =
+            compile_row_to_svg_pages(&bin, tpl, Some(&row_b), work_dir.path(), Some(root_dir.path()))
+                .unwrap();
+        let pages_a = handle_a.join().unwrap().unwrap();
+
+        assert_eq!(pages_a.len(), 1);
+        assert_eq!(pages_b.len(), 1);
+        assert!(pages_a[0].contains("<svg"));
+        assert!(pages_b[0].contains("<svg"));
+        assert!(!root_dir.path().join(".dbv-mailmerge-preview-tmp.typ").exists());
+        assert!(!work_dir.path().join(".dbv-mailmerge-preview-tmp.typ").exists());
+        assert_eq!(std::fs::read_dir(work_dir.path()).unwrap().count(), 0);
+    }
+
+    /// @spec REQ-15
+    #[cfg(windows)]
+    #[test]
+    fn strips_windows_verbatim_prefix_cleanly() {
+        assert_eq!(
+            strip_windows_verbatim_prefix(PathBuf::from(r"\\?\C:\Users\demo\work")),
+            PathBuf::from(r"C:\Users\demo\work")
+        );
+        assert_eq!(
+            strip_windows_verbatim_prefix(PathBuf::from(r"\\?\UNC\server\share\doc")),
+            PathBuf::from(r"\\server\share\doc")
+        );
     }
 }

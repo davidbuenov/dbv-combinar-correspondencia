@@ -10,6 +10,20 @@ Changelog exclusively for the **DBV Combinar Correspondencia** application (kept
 
 ---
 
+## [3.1.2] — 2026-12-10
+
+### Fixed
+
+- **Typst in Microsoft Store (MSIX — `input file not found`):** SVG live preview and PDF compilation now pipe templates to `typst compile` via `stdin` (`-`) without creating `.dbv-mailmerge-*-tmp.typ` files on disk, resolve real physical paths (`canonicalize` without `\\?\`) to avoid MSIX VFS mismatches, use unique RAII-cleaned temp directories, and discard stale SVG preview responses in the frontend.
+- **ACL permission & clean secondary-window shutdown (`File → Quit` & `Close project`):** added `"core:window:allow-close"` to `capabilities/default.json` to fix `Command plugin:window|close not allowed by ACL`, automatically close detached preview windows (`typst-preview`) when the main window is destroyed, and close any open preview when running *File → Close project*.
+
+### Improved
+
+- **Friendly template notices in Step 2 (Typst):** replaced the raw red `stderr` block with calm, actionable notices that detect missing Excel/CSV columns (suggesting available columns), missing data, missing Typst, or missing external files, with a collapsible technical details section for unrecognized errors.
+- **«🔄 Refresh» button in Step 1 (`1. Data`):** shown next to «Open Excel / CSV…» whenever a spreadsheet is loaded to reload changes from disk while preserving the active sheet and email column.
+
+---
+
 ## [3.1.1] — 2026-12-07
 
 ### Fixed

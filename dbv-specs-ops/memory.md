@@ -3,8 +3,8 @@
 > *Consulta este archivo al inicio de cada sesión para recuperar el hilo técnico y las decisiones tomadas.*
 
 ## 🎯 Contexto Activo
-- **Estado actual del desarrollo:** Release **`v3.1.0`** cerrada en `/ship` (`REQ-14`..`REQ-20` completados y verificados).
-- **Foco inmediato:** Publicar tag `v3.1.0` en GitHub Actions y validar binarios multiplataforma.
+- **Estado actual del desarrollo:** Release **`v3.1.2`** cerrada en `/ship` (parche MSIX VFS para Typst por `stdin` + rutas físicas reales, permiso ACL `core:window:allow-close` + cierre limpio de ventanas secundarias, avisos amigables en Paso 2 y botón *🔄 Actualizar* en Paso 1).
+- **Foco inmediato:** Publicar tag `v3.1.2` en GitHub Actions y subir paquete MSIX `3.1.2.0` a Microsoft Store.
 
 ## 🏗️ Log de Decisiones Técnicas (ADR Ligero)
 - **2026-12-06 - ADR-01 Repositorio independiente con licencia MIT:** Se crea `dbv-combinar-correspondencia` como repo propio derivado de `dbv-tauri-starter` en lugar de subcarpeta en `CombinarCorrespondencia` (GPL-3.0, Word/VBA v2.1) para mantener licencia MIT limpia, compatibilidad total con los workflows CI/CD y `sync-ai.mjs` del starter, y no romper los enlaces ni GitHub Pages de los 11 videotutoriales clásicos.
@@ -22,6 +22,7 @@
 - **macOS (2026-12-07):** Al compilar desde Windows es fácil dejar los menús `.header-menu` visibles dentro de la ventana en macOS y olvidar `xattr -cr` en las instrucciones de instalación. Se adopta el patrón completo de `dbv-md-reader` (RF-65) / `dbv-typst-editor` (RF-125): `native_menu.rs` + `macos_menu.rs` + `src/nativeMenu.js` + `body.native-menus .header-menu { display: none !important; }`, y se refuerza la documentación en `NATIVE_DESKTOP_APPS.md` §6 (puntos 10 y 11) y §7.
 - **Convención de agradecimientos (2026-12-07):** Los agradecimientos o créditos a colaboradores externos (p. ej. **Ignacio Ferro Picón** en `v3.1.0`) se incluyen **únicamente** en `CHANGELOG.md`/`CHANGELOG.en.md` o en un apartado del `README.md`, **nunca** en el modal «Acerca de» dentro de la aplicación.
 - **Tauri v2 Windows / WebView2 (2026-12-07):** Todo comando `#[tauri::command]` que invoque `WebviewWindowBuilder::build()` **DEBE ser `async`**; si es síncrono, se ejecuta en el hilo principal de UI de Windows y produce deadlock en WebView2 (ventana nueva congelada en blanco que no responde a cerrar).
+- **Windows Microsoft Store / MSIX VFS + procesos externos (`typst`) (2026-12-10):** MSIX virtualiza escrituras en `AppData\Roaming` hacia `LocalCache\Roaming\...`, provocando `input file not found` si un subproceso externo (`typst.exe`) intenta leer un `.typ` temporal por la ruta virtual. Regla: alimentar a `typst compile` por `stdin` (`-`) y resolver cualquier directorio temporal/raíz a su ruta física real (`canonicalize` sin prefijo `\\?\`) con subcarpetas únicas por compilación y limpieza RAII.
 - **Checklist obligatorio de `/ship` en este proyecto (2026-12-07):** antes de hacer commit/tag/push de cualquier nueva versión (Minor/Major o cuando haya cambios visibles para Windows), actualizar y generar **siempre** todo en el mismo `/ship`:
   1. Manifiestos y versión (`package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src/index.html`, `src/main.js`, `Cargo.lock`).
   2. `CHANGELOG.md`, `CHANGELOG.en.md`, `README.md`, `README.en.md` (créditos a colaboradores solo aquí, nunca en Acerca de).

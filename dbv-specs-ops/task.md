@@ -80,9 +80,10 @@
 
 ## 🔄 Context Snapshot / Snapshot de Contexto
 
-> **Last update / Última actualización:** 2026-12-07
-> **Exact point / Punto exacto:** Release **`v3.1.0`** completada y etiquetada (`REQ-14`..`REQ-20` verificados: Vitest 200/200 OK, Rust `domain::` 25/25 + `mail::` 4/4 + `mcp::` 1/1 + `native_menu::` 2/2 OK, Clippy 0 warnings en código `v3.1.0`, `dbv-lint.py --changed` 0 errores).
-> - Conteo de páginas PDF (`lopdf`) en Preflight y Paso 2 *(Ignacio Ferro Picón)*.
-> - Typst modular (`style.typ` + `dbv.typ`) con inyección silenciosa estricta (`panic()`), ejemplo `ejemplos/diploma-modular/`, plantilla Word `ejemplos/curso-demo/plantilla-certificado.docx`, botón «Editar en DBV Typst Editor» y vista previa SVG con ventana nativa desacoplada (`typst-preview.html`) y control bidireccional `◀ ▶` / `🔄`.
-> - Herramientas PDF en 3 pestañas, validación multiplataforma única de nombres de fichero (`filenameGuard.js` + `sanitize_filename`), botón ««ABC» Vista previa de resultados» en Paso 3, adjuntos clicables en Paso 4, menús limpios (`Cerrar proyecto`, `Salir`), 5 proyectos recientes, modal editable de Cuentas de correo y Ayuda integrada bilingüe (`?` / `F1`).
-> **Next step / Próximo paso:** Ejecutar `git push origin main --tags` y verificar los workflows de Release en GitHub Actions (Windows, macOS + Homebrew Cask, Linux y GitHub Pages).
+> **Last update / Última actualización:** 2026-12-10
+> **Exact point / Punto exacto:** Release **`v3.1.2`** cerrada en `/ship`:
+> - Fix MSIX VFS para Typst (`stdin` `-`, `resolve_physical_path` sin `\\?\`, directorios temporales únicos RAII, `CREATE_NO_WINDOW`, `svgPreviewReqId` anti-obsoletos).
+> - Permiso ACL `core:window:allow-close` + cierre automático de ventanas auxiliares (`typst-preview`) en `WindowEvent::Destroyed` y `close_typst_preview_window` al cerrar proyecto.
+> - Avisos amigables `.template-notice` en Paso 2 para columnas faltantes y errores de plantilla.
+> - Botón «🔄 Actualizar» en Paso 1 (`1. Datos`) para recargar el Excel/CSV desde disco sin volver a seleccionarlo.
+> **Next step / Próximo paso:** Ejecutar `git push origin main --tags`, subir el paquete MSIX `3.1.2.0` a Partner Center (Microsoft Store) y, cuando el usuario indique, abrir `/spec` para `v3.2.0`.

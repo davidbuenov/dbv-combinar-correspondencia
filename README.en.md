@@ -11,8 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Download-v3.0.1-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Download v3.0.1"></a>
-  <a href="https://davidbuenov.github.io/dbv-combinar-correspondencia/"><img src="https://img.shields.io/badge/Official_Web-github.io-0f172a?style=for-the-badge&logo=github&logoColor=white" alt="Official Website"></a>
+  <a href="https://apps.microsoft.com/detail/9n26qd2h46zz?hl=en-US&gl=US"><img src="https://img.shields.io/badge/Microsoft_Store-Windows_10_%2F_11-0078D7?style=for-the-badge&logo=windows&logoColor=white" alt="Get it from Microsoft Store"></a>
+  <a href="https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest"><img src="https://img.shields.io/badge/Download-v3.1.2-2563eb?style=for-the-badge&logo=github&logoColor=white" alt="Download v3.1.2"></a>
+  <a href="https://davidbuenov.github.io/dbv-combinar-correspondencia/en/"><img src="https://img.shields.io/badge/Official_Web-github.io-0f172a?style=for-the-badge&logo=github&logoColor=white" alt="Official Website"></a>
   <a href="./docs/manual/manual-en.pdf"><img src="https://img.shields.io/badge/User_Manual-English-059669?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="User Manual English"></a>
   <a href="./docs/manual/manual-es.pdf"><img src="https://img.shields.io/badge/Manual_PDF-Español-1d4ed8?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Manual PDF Español"></a>
 </p>
@@ -37,7 +38,7 @@
 
 | OS | How to install |
 | --- | --- |
-| 🪟 **Windows** | Available on **Microsoft Store** *(1-click install with automatic updates)*. |
+| 🪟 **Windows** | Free download from **[Microsoft Store](https://apps.microsoft.com/detail/9n26qd2h46zz?hl=en-US&gl=US)** *(1-click install with automatic updates)*. |
 | 🍎 **macOS** | Install via **Homebrew** or download the **universal `.dmg`** (Apple Silicon + Intel) from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest) *(see Gatekeeper note below)*. |
 | 🐧 **Linux** | Download the **`.AppImage`** (run directly without installing) or the **`.deb`** package for Ubuntu/Debian from [Releases](https://github.com/davidbuenov/dbv-combinar-correspondencia/releases/latest). |
 

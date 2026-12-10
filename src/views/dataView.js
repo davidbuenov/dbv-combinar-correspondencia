@@ -60,7 +60,16 @@
   let dataset = null;
   let searchTerm = "";
   let rootEl = null;
+  let reloadBtn = null;
+  let isReloading = false;
   let onDataChanged = () => {};
+
+  function syncReloadButton() {
+    if (!reloadBtn) return;
+    const hasFile = Boolean(dataset?.sourcePath);
+    reloadBtn.classList.toggle("hidden", !hasFile);
+    reloadBtn.disabled = !hasFile || isReloading;
+  }
 
   function getDataset() {
     return dataset;
@@ -95,6 +104,36 @@
     );
     render();
     onDataChanged(dataset);
+  }
+
+  async function reloadCurrentFile() {
+    if (!dataset?.sourcePath || isReloading) return;
+    const prevPath = dataset.sourcePath;
+    const prevSheet = dataset.activeSheet || null;
+    const prevEmailCol = dataset.emailColumn || null;
+    isReloading = true;
+    syncReloadButton();
+    try {
+      await loadFile(prevPath, prevSheet);
+      if (
+        prevEmailCol &&
+        dataset &&
+        Array.isArray(dataset.headers) &&
+        dataset.headers.includes(prevEmailCol) &&
+        dataset.emailColumn !== prevEmailCol
+      ) {
+        await changeEmailColumn(prevEmailCol);
+      }
+      window.dbvApp?.showToast(
+        bi("Datos actualizados desde el archivo Excel / CSV.", "Data refreshed from the Excel / CSV file.")
+      );
+    } catch (err) {
+      window.dbvConsole?.log("error", `Error recargando datos: ${err}`);
+      window.dbvApp?.showToast(String(err), "error");
+    } finally {
+      isReloading = false;
+      syncReloadButton();
+    }
   }
 
   async function changeSheet(sheet) {
@@ -139,6 +178,7 @@
   }
 
   function render() {
+    syncReloadButton();
     if (!rootEl) return;
     if (!dataset) {
       rootEl.className = "staged-note";
@@ -387,6 +427,10 @@
     if (openBtn) {
       openBtn.addEventListener("click", pickAndLoadFile);
     }
+    reloadBtn = document.querySelector("#btn-reload-data");
+    if (reloadBtn) {
+      reloadBtn.addEventListener("click", reloadCurrentFile);
+    }
     document.addEventListener("dbv-lang-changed", () => render());
     render();
   }
@@ -406,6 +450,7 @@
     init,
     pickAndLoadFile,
     loadFile,
+    reloadCurrentFile,
     getDataset,
     reset,
     getRecentProjects,

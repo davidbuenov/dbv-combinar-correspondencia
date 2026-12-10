@@ -401,6 +401,19 @@ pub fn sync_typst_preview_window(
     Ok(())
 }
 
+/// Cierra la ventana desacoplada de vista previa Typst si está abierta y limpia su estado (@spec REQ-15).
+#[tauri::command]
+pub fn close_typst_preview_window(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    *state.preview_svg.lock().unwrap_or_else(|p| p.into_inner()) = TypstPreviewPayload::default();
+    if let Some(win) = app.get_webview_window("typst-preview") {
+        let _ = win.destroy();
+    }
+    Ok(())
+}
+
 /// Devuelve el estado actual de la vista previa a la ventana desacoplada al cargar (@spec REQ-15).
 #[tauri::command]
 pub fn get_typst_preview_pages(state: State<'_, AppState>) -> TypstPreviewPayload {
